@@ -1,4 +1,4 @@
+* text=auto eol=lf
 *.glb binary
-*.js binary
+*.jpg binary
 *.png binary
-
