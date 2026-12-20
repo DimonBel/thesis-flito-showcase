@@ -72,12 +72,12 @@
   "raw_ply_bytes_recorded_note": "sum over the 11 scenes whose Colab record includes ply_size_bytes; templeRing's record only has the string '96.6 MB'",
   "flito_web_under_4mb": true,
   "site_files_total": 30,
-  "site_total_bytes": 74476371,
+  "site_total_bytes": 74476765,
   "site_file_bytes": {
    ".gitattributes": 58,
    ".nojekyll": 0,
    "compare.html": 83882,
-   "data/results.json": 91202,
+   "data/results.json": 91596,
    "index.html": 98473,
    "model-viewer.min.js": 955556
   },
