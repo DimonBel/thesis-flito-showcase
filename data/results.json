@@ -2,7 +2,12 @@
  "schema": "thesis-flito-showcase/1",
  "generated_on": "2026-12-20",
  "site_url": "https://dimonbel.github.io/thesis-flito-showcase/",
+ "compare_page_url": "https://dimonbel.github.io/thesis-flito-showcase/compare.html",
  "repo_url": "https://github.com/DimonBel/thesis-flito-showcase",
+ "pages": {
+  "index.html": "FLiTo showcase: method, 12 scene cards (FLiTo + baseline side by side), model/versions, Colab T4 notes, known gaps",
+  "compare.html": "dedicated comparison page: FLiTo vs the local thesis pipeline (baseline) on all 12 scenes — summary table, what the comparison shows, per-scene baseline-vs-FLiTo blocks with numbers and a qualitative note"
+ },
  "method": {
   "name": "FLiTo (Fast High-Fidelity 3D Generation via Image Supervision)",
   "authors": "Dorian Chan*, Niki Nezakati*, Muhammed Kocabas, Vishwanath Saragadam, Oncel Tuzel, Jen-Hao Rick Chang* (Apple)",
@@ -42,6 +47,7 @@
  "published_assets": {
   "models": "site/models/<scene>.glb — 12 web-optimised FLiTo SDF meshes (vertex-coloured, 114,854–120,000 faces, ~3.1–3.7 MB each)",
   "baselines": "site/baseline/<scene>.glb — 12 multi-view baseline web GLBs (6 byte-identical copies of _shared/baseline, 6 byte-identical copies of the TripoSR showcase's locally built baselines)",
+  "pages": "site/index.html (FLiTo showcase) and site/compare.html (dedicated comparison: FLiTo vs the local thesis pipeline / baseline, 12 scenes)",
   "not_published": [
    "input photographs / masks / previews",
    "3DGS .ply splats (39–166 MB each, never downloaded)",
@@ -65,6 +71,16 @@
   "raw_ply_bytes_recorded_scenes": 11,
   "raw_ply_bytes_recorded_note": "sum over the 11 scenes whose Colab record includes ply_size_bytes; templeRing's record only has the string '96.6 MB'",
   "flito_web_under_4mb": true,
+  "site_files_total": 30,
+  "site_total_bytes": 74476371,
+  "site_file_bytes": {
+   ".gitattributes": 58,
+   ".nojekyll": 0,
+   "compare.html": 83882,
+   "data/results.json": 91202,
+   "index.html": 98473,
+   "model-viewer.min.js": 955556
+  },
   "baseline_max_bytes": 9574656,
   "gen_times_excl_first_s": [
    1.671539545059204,
@@ -289,14 +305,27 @@
     "original_vertices": 2458281,
     "views_used": 47,
     "frames_available": 47,
+    "frames_total": 47,
     "views_note": "",
     "source": "output/scenes/templeRing/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 819427,
+    "hub_source_vertices": 2458281,
+    "hub_source_bytes": 61913056,
+    "export_only_runtime_s": 374.447,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/templeRing.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong front view · shallow relief",
     "observation": "Strong match to the input frame: the sandstone facade with its stepped right-hand block, two stacked openings and three horizontal beams comes through clearly, and the ochre colour matches. But the structure is a shallow slab — roughly a quarter as deep as it is wide, with a flat back — not the thick 3D ring the 47-view baseline reconstructs. From behind it is a near-mirror of the front."
+   },
+   "comparison": {
+    "edge": "mixed",
+    "verdict_short": "FLiTo front matches closely; baseline has real depth",
+    "note": "My pipeline rebuilds a thick, complete sandstone block with true depth from 47 views; FLiTo's 1-image result matches the facade and ochre colour closely from the input side but is a shallow relief roughly a quarter as deep, with a flat back that mirrors the front."
    }
   },
   {
@@ -505,14 +534,27 @@
     "original_vertices": 2027961,
     "views_used": 48,
     "frames_available": 48,
+    "frames_total": 48,
     "views_note": "",
     "source": "output/scenes/dinoRing/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 675987,
+    "hub_source_vertices": 2027961,
+    "hub_source_bytes": 51371308,
+    "export_only_runtime_s": 375.642,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/dinoRing.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "good",
     "label": "Frame-faithful relief · sideways",
     "observation": "Reproduces the chosen frame literally: the white toy triceratops as seen from the ring camera (head dome, beak, horns, row of frill spikes) modelled as a shallow relief with a flat disc-shaped back plate on the left. Because the frame itself shows the toy lying sideways/top-down, the mesh does too — it is not an upright standing toy like the baseline. Surface is smooth and slightly lumpy; the off-white colour matches."
+   },
+   "comparison": {
+    "edge": "baseline",
+    "verdict_short": "Baseline: upright 360° toy; FLiTo: sideways relief",
+    "note": "The baseline is a complete white toy triceratops standing on its legs from 48 views. FLiTo reproduces the chosen frame literally — the toy as the ring camera saw it, lying sideways/top-down — as a smooth shallow relief with a flat disc at the back; it is not an upright toy."
    }
   },
   {
@@ -721,14 +763,27 @@
     "original_vertices": 938238,
     "views_used": 16,
     "frames_available": 16,
+    "frames_total": 16,
     "views_note": "",
     "source": "output/scenes/templeSparseRing/final/object_display.glb",
-    "camera_orbit": "30deg 70deg 105%"
+    "camera_orbit": "30deg 70deg 105%",
+    "hub_source_faces": 312746,
+    "hub_source_vertices": 938238,
+    "hub_source_bytes": 23679552,
+    "export_only_runtime_s": 344.186,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/templeSparse.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong front view · shallow relief",
     "observation": "Generated from the same byte-identical input frame as templeRing, but as an independent run: the facade is near-identical yet a distinct mesh (443,068 raw faces vs 398,150), slightly chunkier through the middle beam and with a thicker back slab. Same shallow-relief limitation as templeRing. Its comparison baseline is the 16-view templeSparseRing reconstruction, which is thinner and noisier than the 47-view templeRing baseline."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "FLiTo cleaner front; baseline thin and noisy (16 views)",
+    "note": "From only 16 views the baseline is a thin, noisy reconstruction that shows edge-on at the default angle; FLiTo's independent run on the same frame as templeRing gives a cleaner, better-coloured facade from the front — still as a shallow relief, and still without the ring depth."
    }
   },
   {
@@ -937,14 +992,27 @@
     "original_vertices": 1705734,
     "views_used": 16,
     "frames_available": 16,
+    "frames_total": 16,
     "views_note": "",
     "source": "output/scenes/dinoSparseRing/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 568578,
+    "hub_source_vertices": 1705734,
+    "hub_source_bytes": 42076392,
+    "export_only_runtime_s": 388.672,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/dinoSparse.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "good",
     "label": "Frame-faithful relief · sideways",
     "observation": "Built like dinoRing from the sparse set's own first frame (dinoSR0001.png — a different frame from dinoRing's, PNG SHA-256 differs): the same kind of sideways relief with a flat back disc, with chunkier frill spikes and a slightly fuller head (664,068 raw faces vs 693,976 for dinoRing; the two results are close siblings but not copies). Comparison baseline is the noisier 16-view dinoSparseRing reconstruction."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "FLiTo cleaner relief; baseline noisy (16 views, 6 registered)",
+    "note": "The 16-view baseline is noisier and thinner in the frill and legs (the hub notes only 6 registered views in its source record). FLiTo, run on the sparse set's own frame (dinoSR0001.png), gives a cleaner sideways relief with chunkier spikes and a flat back — closer to the frame, not a complete upright toy."
    }
   },
   {
@@ -1153,14 +1221,27 @@
     "original_vertices": 480668,
     "views_used": 47,
     "frames_available": 52,
+    "frames_total": 52,
     "views_note": "52 frames available; the baseline's photogrammetry stage dropped 5 (1 inactive/blurry, 4 unregistered) and used 47 views (counters in output/scenes/bust/reconstructions/photogrammetry/stats.json)",
     "source": "output/scenes/bust/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 160784,
+    "hub_source_vertices": 480668,
+    "hub_source_bytes": 14771624,
+    "export_only_runtime_s": 459.129,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/bust.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "good",
     "label": "Good likeness · flat back",
     "observation": "A recognisable likeness from the front: face, moustache, eyes, grey hair, polo collar and shirt read correctly, and the profile is plausible. The back of the head and the back of the shirt are invented as smooth blobs, the bust is cut flat at the bottom and the shoulders are narrow compared with the baseline. Surfaces are softer than the textured baseline and the eyes/mouth smear up close."
+   },
+   "comparison": {
+    "edge": "mixed",
+    "verdict_short": "FLiTo good front likeness; baseline full textured head",
+    "note": "The baseline from 47 of 52 frames keeps the real face and shirt texture and a complete back of the head, though the sides are noisy and the shirt renders glossy. FLiTo gets a recognisable likeness from one image — front and profile — but the surface is softer, the shoulders are narrower, the bottom is cut flat and the back of the head and shirt are invented blobs."
    }
   },
   {
@@ -1369,14 +1450,27 @@
     "original_vertices": 1024488,
     "views_used": 55,
     "frames_available": 55,
+    "frames_total": 55,
     "views_note": "",
     "source": "output/scenes/ganesha/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 342530,
+    "hub_source_vertices": 1024488,
+    "hub_source_bytes": 25226172,
+    "export_only_runtime_s": 305.741,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/ganesha.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong front · compressed depth",
     "observation": "One of the best results: crown, four arms, trunk, pink/green/white paint and the turquoise base are all in the right places and colours, closely matching the baseline from the front. In profile it is visibly thinner — compressed towards a relief with a flat grey slab behind it — and the back is invented (smeared crown, a grey bar across the back). The figure occupies only ~9% of the source frame, which makes the fidelity notable."
+   },
+   "comparison": {
+    "edge": "mixed",
+    "verdict_short": "FLiTo front closely matches; baseline is full round",
+    "note": "Both read as the same painted figurine from the front: crown, four arms, trunk, colours and turquoise base line up. The baseline (55 views) is round and complete from every side; FLiTo is compressed into a relief with a flat grey slab behind the figure and an invented, smeared back."
    }
   },
   {
@@ -1585,14 +1679,27 @@
     "original_vertices": 2586676,
     "views_used": 66,
     "frames_available": 66,
+    "frames_total": 66,
     "views_note": "",
     "source": "output/scenes/fine_dino_skull/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 866016,
+    "hub_source_vertices": 2586676,
+    "hub_source_bytes": 64795048,
+    "export_only_runtime_s": 353.306,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/fine_dino_skull.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong side view · open shell",
     "observation": "A crisp lateral dinosaur skull: open jaw, rows of teeth, orbit and fenestrae are all readable and the bone colour matches the frame. It is a one-sided shell rather than a closed volume — the side and back views look into the hollow inside of the lateral wall, and there is no far-side skull wall. Read from the input side it is sharper and cleaner than the heavy 9.57 MB textured baseline, which keeps the volumetric skull."
+   },
+   "comparison": {
+    "edge": "mixed",
+    "verdict_short": "FLiTo crisper lateral view; baseline is a closed volume",
+    "note": "FLiTo's lateral skull is crisp — open jaw, teeth rows, orbit and fenestrae — and looks sharper than the dark, noisy 154k-face / 9.57 MB textured baseline. But the baseline is a solid skull on both sides, while FLiTo is a one-sided shell: from the side and back you look into the hollow inside of the lateral wall."
    }
   },
   {
@@ -1801,14 +1908,27 @@
     "original_vertices": 5853282,
     "views_used": 32,
     "frames_available": 53,
+    "frames_total": 53,
     "views_note": "53 frames available; COLMAP registered 32 of 53 (21 unregistered), and the baseline reconstruction used those 32 registered views (counters in output/scenes/fine_fence/cameras/stats.json)",
     "source": "output/scenes/fine_fence/final/object_display.glb",
-    "camera_orbit": "90deg 75deg 105%"
+    "camera_orbit": "90deg 75deg 105%",
+    "hub_source_faces": 1951094,
+    "hub_source_vertices": 5853282,
+    "hub_source_bytes": 143364100,
+    "export_only_runtime_s": 507.956,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/fine_fence.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "good",
     "label": "Good · complete panel",
     "observation": "A complete ornate fence panel: both end posts with ball finials, the lattice of oval rings, and green moss at the feet. It follows the frame's 3/4 roll, so the panel is tilted relative to the viewer rather than axis-aligned. The open lattice is preserved (not melted into a sheet), with a few thin bars merged; the colour is grey with green accents like the baseline but cleaner. Baseline is shown at its own 90° orbit where the panel faces the camera."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "Both complete panels; FLiTo cleaner, tilted with the frame",
+    "note": "Both reconstruct the whole ornate panel with its end posts and open lattice. The baseline (32 of 53 frames registered) is noisier and greener; FLiTo is cleaner with grey paint and mossy feet, follows the 3/4 roll of its input frame so the panel is tilted, and merges a few thin bars."
    }
   },
   {
@@ -2017,14 +2137,27 @@
     "original_vertices": 7137474,
     "views_used": 60,
     "frames_available": 60,
+    "frames_total": 60,
     "views_note": "",
     "source": "output/scenes/fine_flower/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 2379158,
+    "hub_source_vertices": 7137474,
+    "hub_source_bytes": 176012328,
+    "export_only_runtime_s": 613.637,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/fine_flower.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong all round",
     "observation": "A convincing bouquet from every side: pink lily petals, protruding stamens, buds, green sepals and branching stems. The side view shows real depth (petals have thickness, stems converge to one bundle) and the back view is coherent. Notably cleaner and more complete than the fragmented multi-view baseline; only a few thin stems and petal edges fuse near the bottom of the bundle."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "FLiTo clearly cleaner; baseline fragmented",
+    "note": "The baseline from 60 views is fragmented and shredded — hard to read as a bouquet. FLiTo's single-image bouquet is coherent from front, side and back: pink lily petals, stamens, buds and branching stems, with only minor fusing at the bottom of the stem bundle."
    }
   },
   {
@@ -2233,14 +2366,27 @@
     "original_vertices": 498045,
     "views_used": 51,
     "frames_available": 51,
+    "frames_total": 51,
     "views_note": "",
     "source": "output/scenes/fine_octopus/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 167336,
+    "hub_source_vertices": 498045,
+    "hub_source_bytes": 12687280,
+    "export_only_runtime_s": 165.307,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/fine_octopus.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "good",
     "label": "Good · fused tentacles",
     "observation": "A plausible octopus specimen that follows the frame's vertical layout: mantle at the bottom, arm crown and curling tentacles above, tan/beige colour matching the frame. Front and side views hold together, but some arms fuse into a clump and a few tips are spiky or ragged. The baseline lies horizontally at its default orbit, so the two viewers show the specimen from different directions."
+   },
+   "comparison": {
+    "edge": "mixed",
+    "verdict_short": "FLiTo cleaner but fused arms; baseline fuller specimen",
+    "note": "The baseline (51 views) is a complete brown specimen lying horizontally at its default orbit, lumpy around the arm crown. FLiTo keeps the frame's vertical layout and has the cleaner surface and colour, but some arms fuse into a clump, a few tips are ragged, and it is thinner on fine arm structure."
    }
   },
   {
@@ -2449,14 +2595,27 @@
     "original_vertices": 134457,
     "views_used": 45,
     "frames_available": 45,
+    "frames_total": 45,
     "views_note": "",
     "source": "output/scenes/fine_plant/final/object_display.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 45122,
+    "hub_source_vertices": 134457,
+    "hub_source_bytes": 4393288,
+    "export_only_runtime_s": 191.161,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "_shared/baseline/fine_plant.glb",
+    "hub_transform": "node rotation 180° about X added (glTF quaternion 1,0,0,0) — the shared copy _shared/baseline/fine_plant.glb is stored upside-down relative to Y-up; geometry, vertex data and texture are byte-unchanged; hub file is therefore not byte-identical to the source"
    },
    "quality": {
     "tag": "strong",
     "label": "Strong all round",
     "observation": "Standout result: the potted Monstera on its wooden stand — individual variegated leaves, grey-white pot, four brown legs with white-dipped feet — is consistent from the front, side and back. Far more legible than the melted multi-view fine_plant baseline. The back view shows one slightly odd crossing leg and leaf undersides are flat blobs, but the silhouette is right from all three angles."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "FLiTo far better; baseline pot and leaves melted",
+    "note": "This is the clearest win for FLiTo: the pot, four-legged wooden stand with white-dipped feet and individual variegated Monstera leaves are consistent from front, side and back. The 45-view baseline is melted — the pot and leaves are broken up and hard to recognise."
    }
   },
   {
@@ -2665,14 +2824,27 @@
     "original_vertices": 173761,
     "views_used": 66,
     "frames_available": 66,
+    "frames_total": 66,
     "views_note": "",
     "source": "output/iter2_coverage/final/object.glb",
-    "camera_orbit": "0deg 75deg 105%"
+    "camera_orbit": "0deg 75deg 105%",
+    "hub_source_faces": 58120,
+    "hub_source_vertices": 173761,
+    "hub_source_bytes": 5895512,
+    "export_only_runtime_s": 498.357,
+    "runtime_note": "export-only runtime recorded in the thesis pipeline's final/stats.json (hub manifest); not comparable with solver runs and not the full COLMAP + MVS + Poisson run",
+    "hub_web_copy": "triposr/site/baseline/ignatius.glb",
+    "hub_transform": false
    },
    "quality": {
     "tag": "strong",
     "label": "Strong all round",
     "observation": "Very good all-round: a seated statue with crossed arms, robe folds and rock base, plausible from the front, in a clean side profile and from behind. Colours are paler and greyer than the green-patinated baseline; the face and hands are smoothed, and the rock base is a simplified blob. The default orbit shows mostly the front; orbit round to 90° for the cleanest profile."
+   },
+   "comparison": {
+    "edge": "flito",
+    "verdict_short": "Both strong; FLiTo cleaner, baseline greener and lumpier",
+    "note": "Both give a complete seated statue, from the front, in profile and from behind. The 66-view baseline carries the green patina and rough rock texture but is lumpier in the robe and base; FLiTo is cleaner and smoother, though paler/greyer, with a smoothed face and hands and a simplified base."
    }
   }
  ]

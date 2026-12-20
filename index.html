@@ -45,6 +45,9 @@ header.hero p.lead { max-width:880px; color:#c3cede; font-size:17px; margin:0 0 
 .btn.primary { background:linear-gradient(180deg,#1c5a4a,#143f36); border-color:#2c8a71; }
 .btn small { color:var(--muted); font-weight:400; }
 .btn.disabled { opacity:.72; border-style:dashed; cursor:default; }
+.btn.compare { background:linear-gradient(180deg,#6a4614,#4a3110); border-color:#b58432; }
+nav.top a.nav.compare { color:var(--base); font-weight:600; }
+.callout a { color:var(--base); }
 
 .kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin:28px 0 0; }
 .kpi { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--flito2); border-radius:12px; padding:13px 14px; min-width:0; }
@@ -178,6 +181,7 @@ footer p { margin:4px 0; }
   <div class="brand">FLiTo <span>·</span> thesis scenes</div>
   <a class="nav" href="#overview">Overview</a>
   <a class="nav" href="#models">Meshes</a>
+  <a class="nav keep compare" href="compare.html">FLiTo vs baseline</a>
   <a class="nav" href="#versions">Versions</a>
   <a class="nav" href="#colab">Colab T4</a>
   <a class="nav" href="#notes">Known gaps</a>
@@ -201,6 +205,7 @@ footer p { margin:4px 0; }
     <span class="badge">built 2026-12-20</span>
   </div>
   <div class="links">
+    <a class="btn compare" href="compare.html">FLiTo vs my thesis pipeline <small>dedicated comparison page →</small></a>
     <a class="btn primary" href="https://github.com/apple-aiml-research/ml-flito">GitHub repo <small>apple-aiml-research/ml-flito</small></a>
     <a class="btn" href="https://huggingface.co/apple/FLiTo">Hugging Face weights <small>apple/FLiTo</small></a>
     <a class="btn" href="https://apple-aiml-research.github.io/ml-flito/">Project page <small>apple-aiml-research.github.io/ml-flito</small></a>
@@ -271,6 +276,7 @@ footer p { margin:4px 0; }
     <span><span class="dot flito"></span><b>FLiTo 1-step</b> — 1 image, generative, Colab Tesla T4 (fp16, xformers), SDF mesh</span>
     <span><span class="dot base"></span><b>Multi-view baseline</b> — 16–66 views per scene, thesis photogrammetry pipeline; 6 shared assets, 6 from the TripoSR showcase</span>
   </div>
+  <div class="callout">Want the comparison as the main subject? <a href="compare.html"><strong>FLiTo vs my thesis pipeline →</strong></a> is a dedicated comparison page: a 12-scene summary table, what the comparison shows, and per-scene baseline-versus-FLiTo blocks with numbers and an honest verdict for each scene.</div>
   <div class="provenance">
     <p><span class="k">Baseline provenance</span> <code>templeRing</code>, <code>bust</code>, <code>ganesha</code>, <code>fine_octopus</code>, <code>fine_plant</code> and <code>dinoRing</code> are byte-identical copies of the shared showcase assets in <code>_shared/baseline/</code>. The other six are byte-identical copies of the baselines built for the TripoSR showcase (<code>triposr/site/baseline/</code>) and are <strong>not</strong> in <code>_shared/baseline/</code>:
     <code>fine_dino_skull</code> (textured, simplification stopped at 154,302 faces / 9.57 MB at the 0.002 error limit — the heaviest file on this page), <code>fine_fence</code> and <code>fine_flower</code> (vertex-colour bake, 64,290 / 64,884 faces), <code>ignatius</code> (58,120 faces, textured, no decimation), <code>templeSparse</code> and <code>dinoSparse</code> (60,000 faces, textured, built from the 16-view sparse rings). Build details are in the <a href="https://github.com/DimonBel/thesis-flito-showcase#baselines">README</a>; per-scene numbers are in <a href="data/results.json"><code>data/results.json</code></a>.</p>

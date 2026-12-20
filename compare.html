@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLiTo vs the local thesis pipeline (baseline) — side-by-side on all 12 scenes</title>
+<meta name="description" content="Dedicated comparison: Apple FLiTo 1-step single-image meshes against the local thesis pipeline's multi-view reconstructions (baseline) on 12 scenes — summary table, per-scene viewers, numbers and honest verdicts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d14'/%3E%3Cpath d='M12 44 L23 20 L34 44 M17 36 H29' stroke='%235ee6b8' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='47' cy='39' r='6' fill='%23ffd166'/%3E%3C/svg%3E">
+<script type="module" src="./model-viewer.min.js"></script>
+<style>
+:root {
+  --bg:#0a0d14; --panel:#111622; --panel2:#0d121c; --line:#212a3a; --line2:#2c384c;
+  --text:#e8edf5; --muted:#93a1b5; --dim:#6f7d92;
+  --flito:#5ee6b8; --flito2:#2f9f83; --base:#ffd166; --warn:#ffb86b; --bad:#ff7b7b;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 var(--sans); overflow-wrap:anywhere; }
+a { color:var(--flito); text-decoration:none; }
+a:hover { text-decoration:underline; }
+code { font-family:var(--mono); font-size:.92em; background:#0a0e15; border:1px solid var(--line); border-radius:5px; padding:.08em .38em; color:#cfe0f5; overflow-wrap:anywhere; }
+.wrap { max-width:1240px; margin:0 auto; padding:0 22px; }
+
+nav.top { position:sticky; top:0; z-index:20; background:rgba(10,13,20,.88); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+nav.top .wrap { display:flex; align-items:center; gap:18px; height:54px; min-width:0; }
+nav.top .brand { font-weight:700; letter-spacing:.02em; margin-right:auto; white-space:nowrap; }
+nav.top .brand span { color:var(--flito); }
+nav.top a.nav { color:var(--muted); font-size:13.5px; white-space:nowrap; }
+nav.top a.nav:hover { color:var(--text); text-decoration:none; }
+
+header.hero { padding:62px 0 38px; background:
+  radial-gradient(900px 380px at 16% -10%, rgba(94,230,184,.15), transparent 60%),
+  radial-gradient(700px 320px at 92% 0%, rgba(255,209,102,.09), transparent 60%); border-bottom:1px solid var(--line); }
+header.hero .eyebrow { color:var(--flito); }
+header.hero h1 { font-size:clamp(29px, 4.6vw, 52px); line-height:1.08; margin:.25em 0 .3em; letter-spacing:-.02em; }
+header.hero h1 em { font-style:normal; color:var(--flito); }
+header.hero p.lead { max-width:880px; color:#c3cede; font-size:17px; margin:0 0 22px; }
+.badges { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 22px; }
+.badge { font:12.5px/1.35 var(--mono); color:#c9d6e8; background:var(--panel); border:1px solid var(--line2); padding:7px 10px; border-radius:999px; max-width:100%; }
+.links { display:flex; flex-wrap:wrap; gap:10px; }
+.btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:9px; border:1px solid var(--line2); background:var(--panel); color:var(--text); font-weight:600; font-size:14px; max-width:100%; flex-wrap:wrap; }
+.btn:hover { border-color:var(--flito); text-decoration:none; }
+.btn.primary { background:linear-gradient(180deg,#1c5a4a,#143f36); border-color:#2c8a71; }
+.btn small { color:var(--muted); font-weight:400; }
+.btn.disabled { opacity:.72; border-style:dashed; cursor:default; }
+.btn.compare { background:linear-gradient(180deg,#6a4614,#4a3110); border-color:#b58432; }
+nav.top a.nav.compare { color:var(--base); font-weight:600; }
+.callout a { color:var(--base); }
+
+.kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin:28px 0 0; }
+.kpi { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--flito2); border-radius:12px; padding:13px 14px; min-width:0; }
+.kpi b { display:block; font:700 22px/1.15 var(--sans); letter-spacing:-.01em; }
+.kpi span { display:block; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.45; }
+.kpi.basek { border-left-color:var(--base); }
+
+section { padding:46px 0 8px; }
+h2 { font-size:26px; margin:0 0 6px; letter-spacing:-.01em; }
+h2 .num { color:var(--dim); font:600 15px var(--mono); margin-right:10px; }
+.sub { color:var(--muted); max-width:900px; margin:0 0 22px; }
+.eyebrow { font:600 12px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+
+.grid3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+.info { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; min-width:0; }
+.info h3 { margin:0 0 8px; font-size:16px; }
+.info p { margin:0; color:#bcc8d9; font-size:14px; }
+.info ul { margin:0; padding-left:18px; color:#bcc8d9; font-size:14px; }
+.info li { margin:4px 0; }
+.flow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; font:13px var(--mono); }
+.flow span.step { background:var(--panel2); border:1px solid var(--line2); border-radius:8px; padding:7px 10px; color:#cfe0f5; max-width:100%; }
+.flow span.arr { color:var(--dim); }
+.flow span.step.hl { border-color:var(--flito2); color:#d9fff2; }
+
+.legend { display:flex; flex-wrap:wrap; gap:16px; color:var(--muted); font-size:13.5px; margin:0 0 10px; }
+.legend b { color:var(--text); font-weight:600; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:1px; }
+.dot.flito { background:var(--flito); } .dot.base { background:var(--base); }
+.provenance { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 16px; margin:0 0 22px; color:#bcc8d9; font-size:13.5px; }
+.provenance p { margin:5px 0; }
+.provenance .k, .card-notes .k { font:600 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-right:6px; }
+.provenance ul.prov-list { margin:5px 0 4px; padding-left:20px; }
+.provenance ul.prov-list li { margin:4px 0; }
+
+.card { background:var(--panel); border:1px solid var(--line); border-radius:16px; margin:0 0 26px; overflow:hidden; scroll-margin-top:68px; min-width:0; }
+.card-head { display:flex; gap:16px; justify-content:space-between; align-items:flex-start; padding:18px 20px 12px; flex-wrap:wrap; }
+.card-title { min-width:0; flex:1 1 320px; }
+.card-head h3 { margin:2px 0 2px; font-size:21px; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.card-head .blurb { margin:0; color:var(--muted); font-size:14px; }
+.src-frame { display:flex; flex-direction:column; align-items:flex-end; gap:5px; min-width:0; max-width:100%; }
+.src-frame .k { font:600 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dim); }
+.src-frame code { white-space:normal; text-align:right; }
+.qrow { margin-top:8px; }
+.qtag { display:inline-block; font:600 11.5px/1.3 var(--mono); letter-spacing:.02em; padding:5px 9px; border-radius:999px; border:1px solid var(--line2); background:#0f1520; color:#cfe0f5; max-width:100%; }
+.qtag.q-strong { border-color:#2c8a71; color:#b9f7e3; background:#0e2620; }
+.qtag.q-good { border-color:#5a6b8a; color:#d5e2f5; background:#121a28; }
+
+.viewers { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; padding:0 14px; }
+.viewer { margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:12px; overflow:hidden; min-width:0; }
+.viewer.flito { border-top:2px solid var(--flito); }
+.viewer.base { border-top:2px solid var(--base); }
+.viewer figcaption { padding:9px 12px; font-size:13.5px; font-weight:600; border-bottom:1px solid var(--line); background:#0c1119; }
+.viewer figcaption .muted { color:var(--muted); font-weight:400; }
+.viewer model-viewer { width:100%; height:420px; display:block; background:radial-gradient(circle at 50% 44%, #283143, #141924 74%); --poster-color:transparent; }
+.viewer-foot { padding:8px 12px; font:12px/1.45 var(--mono); color:var(--muted); border-top:1px solid var(--line); background:#0c1119; overflow-wrap:anywhere; }
+.swatch { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
+.swatch.flito { background:var(--flito); } .swatch.base { background:var(--base); }
+
+.stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1px; margin:14px 14px 0; padding:0; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.stats > div { background:#0f141e; padding:11px 13px; min-width:0; }
+.stats dt { font:600 10.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); overflow-wrap:anywhere; }
+.stats dd { margin:2px 0 0; font-weight:600; font-size:14.5px; overflow-wrap:anywhere; }
+.stats dd small { display:block; color:var(--muted); font-weight:400; font-size:12.5px; margin-top:3px; line-height:1.5; overflow-wrap:anywhere; }
+.stats dd small code { font-size:11.5px; }
+.warn { color:var(--warn); font-weight:600; }
+.card-notes { padding:12px 20px 18px; }
+.card-notes p { margin:6px 0 0; color:#bcc8d9; font-size:14px; }
+
+.table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+table.env, table.stats-tbl { width:100%; border-collapse:collapse; font-size:14px; }
+table.env th, table.env td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+table.env th { width:220px; color:var(--muted); font-weight:600; background:#0f141e; }
+table.env tr:last-child th, table.env tr:last-child td { border-bottom:0; }
+table.stats-tbl { min-width:820px; }
+table.stats-tbl th, table.stats-tbl td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; font:12.5px var(--mono); }
+table.stats-tbl thead th { color:var(--muted); font-weight:600; background:#0f141e; position:sticky; top:0; }
+table.stats-tbl th[scope="row"], table.stats-tbl thead th:first-child { text-align:left; }
+table.stats-tbl tbody tr:last-child th, table.stats-tbl tbody tr:last-child td { border-bottom:0; }
+table.stats-tbl tbody tr:nth-child(even) td, table.stats-tbl tbody tr:nth-child(even) th { background:#0e131d; }
+.tbl-note { color:var(--muted); font-size:13px; margin:10px 2px 0; }
+
+.notes { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 22px 10px; }
+.notes ul { list-style:none; padding:0; margin:0; }
+.notes li { padding:12px 0; border-bottom:1px solid var(--line); color:#bcc8d9; font-size:14px; }
+.notes li:last-child { border-bottom:0; }
+.notes li strong { color:var(--text); display:block; margin-bottom:2px; }
+.notes li span { display:block; }
+.callout { margin:18px 0 0; border-left:3px solid var(--flito); background:#0f1622; padding:12px 16px; border-radius:0 10px 10px 0; color:#c3cede; font-size:14px; }
+ol.patchlist { margin:12px 0 0; padding-left:20px; color:#bcc8d9; font-size:14px; }
+ol.patchlist li { margin:6px 0; }
+
+footer { margin-top:46px; border-top:1px solid var(--line); padding:26px 0 40px; color:var(--muted); font-size:13px; }
+footer .row { display:flex; flex-wrap:wrap; gap:20px; justify-content:space-between; }
+footer p { margin:4px 0; }
+
+@media (max-width: 1040px) {
+  nav.top a.nav { display:none; }
+  nav.top a.nav.keep { display:inline; }
+}
+@media (max-width: 980px) {
+  .grid3 { grid-template-columns:minmax(0,1fr); }
+  .viewers { grid-template-columns:minmax(0,1fr); }
+  .stats { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .kpis { grid-template-columns:repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  .wrap { padding:0 14px; }
+  .stats { grid-template-columns:minmax(0,1fr); }
+  .viewer model-viewer { height:340px; }
+  header.hero { padding:40px 0 28px; }
+  header.hero p.lead { font-size:15.5px; }
+  .src-frame { align-items:flex-start; }
+  .src-frame code { text-align:left; }
+  .card-head { padding:16px 14px 10px; }
+  .card-notes { padding:12px 14px 16px; }
+  .viewers { padding:0 10px; }
+  .stats { margin:12px 10px 0; }
+  .kpis { grid-template-columns:minmax(0,1fr); }
+  section { padding:36px 0 6px; }
+  table.env th { width:auto; display:block; border-bottom:0; padding-bottom:2px; }
+  table.env td { display:block; padding-top:2px; }
+  table.env tr { display:block; border-bottom:1px solid var(--line); }
+  table.env tr:last-child { border-bottom:0; }
+  .notes { padding:4px 14px 8px; }
+}
+
+.grid2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+.edge { display:inline-block; font:600 10.5px/1.25 var(--mono); letter-spacing:.06em; text-transform:uppercase; padding:3px 7px; border-radius:999px; border:1px solid var(--line2); margin-right:6px; vertical-align:1px; white-space:nowrap; }
+.edge.baseline { color:#ffe3a3; border-color:#a97a2a; background:#2a1f0c; }
+.edge.flito { color:#b9f7e3; border-color:#2c8a71; background:#0e2620; }
+.edge.mixed { color:#d5e2f5; border-color:#5a6b8a; background:#121a28; }
+table.ctbl { width:100%; min-width:1060px; border-collapse:collapse; font-size:12.5px; }
+table.ctbl th, table.ctbl td { padding:8px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+table.ctbl thead th { color:var(--muted); font:600 9.5px/1.3 var(--mono); letter-spacing:.05em; text-transform:uppercase; background:#0f141e; white-space:normal; vertical-align:bottom; }
+table.ctbl tbody th { white-space:nowrap; font-size:12px; }
+table.ctbl tbody th a { color:var(--flito); }
+table.ctbl td.num { font:11.5px/1.45 var(--mono); white-space:nowrap; }
+table.ctbl td.num small { display:block; color:var(--dim); font-size:10.5px; }
+table.ctbl td.verdict { min-width:190px; white-space:normal; color:#dbe5f2; font-size:12.5px; }
+table.ctbl tbody tr:nth-child(even) td, table.ctbl tbody tr:nth-child(even) th { background:#0e131d; }
+table.ctbl tbody tr:last-child th, table.ctbl tbody tr:last-child td { border-bottom:0; }
+.cmp-wrap { margin:14px 14px 0; }
+table.cmp-tbl { width:100%; min-width:680px; border-collapse:collapse; font-size:13.5px; }
+table.cmp-tbl th, table.cmp-tbl td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+table.cmp-tbl thead th { background:#0f141e; font:600 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+table.cmp-tbl thead th.cb { color:var(--base); }
+table.cmp-tbl thead th.cf { color:var(--flito); }
+table.cmp-tbl tbody th { width:118px; color:var(--dim); font:600 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+table.cmp-tbl td { color:#c3cede; overflow-wrap:anywhere; }
+table.cmp-tbl td.verdict { color:#dbe5f2; }
+table.cmp-tbl td small { display:block; color:var(--muted); font-size:12px; margin-top:2px; line-height:1.5; }
+table.cmp-tbl tr:last-child th, table.cmp-tbl tr:last-child td { border-bottom:0; }
+.hero-btns { display:flex; flex-wrap:wrap; gap:10px; }
+.linkgrid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin:16px 0 0; }
+@media (max-width: 980px) {
+  .grid2 { grid-template-columns:minmax(0,1fr); }
+  .linkgrid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width: 620px) {
+  .cmp-wrap { margin:12px 10px 0; }
+  table.cmp-tbl tbody th { width:auto; white-space:normal; }
+  nav.top .brand { font-size:14px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="wrap">
+  <div class="brand">FLiTo <span>vs</span> thesis pipeline</div>
+  <a class="nav" href="#summary">Summary</a>
+  <a class="nav" href="#what">What it shows</a>
+  <a class="nav" href="#scenes">All 12 scenes</a>
+  <a class="nav keep" href="index.html">FLiTo showcase</a>
+  <a class="nav keep" href="https://github.com/DimonBel/thesis-flito-showcase">Repo</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Dedicated comparison · Apple FLiTo 1-step (1 image) vs my local thesis pipeline (multi-view)</div>
+  <h1>FLiTo vs my thesis pipeline:<br><em>one image against the full photogrammetry run.</em></h1>
+  <p class="lead">Same 12 thesis scenes, two very different routes to a 3D object. <strong>Left:</strong> my local thesis pipeline —
+  COLMAP SfM + dense stereo + Poisson meshing + isolation + texture bake — reconstructing each object from every registered
+  view (16–66 frames per scene). <strong>Right:</strong> Apple FLiTo 1-step, generating an SDF mesh from a single masked frame in
+  about a second on a free Colab T4. This page makes that comparison the main subject: a 12-scene summary table, what the
+  comparison shows, and a compact baseline-versus-FLiTo block with viewers, numbers and a verdict for every scene.</p>
+  <div class="badges">
+    <span class="badge">12 scenes · 24 viewers · baseline left, FLiTo right</span>
+    <span class="badge">My local pipeline: 16–66 views per scene (45–66 on nine)</span>
+    <span class="badge">FLiTo: 1 image · 1-step · 1.09–2.23 s gen + 2.07–4.68 s SDF mesh on T4</span>
+    <span class="badge">Web copies: baseline 1.68–9.57 MB · FLiTo 3.11–3.68 MB</span>
+    <span class="badge">No ground-truth accuracy metric claimed — visual + recorded numbers only</span>
+  </div>
+  <div class="links">
+    <a class="btn primary" href="index.html">FLiTo showcase (index) <small>method, versions, Colab T4 notes →</small></a>
+    <a class="btn" href="https://dimonbel.github.io/thesis-3d-hub/">Thesis 3D hub <small>all solutions side by side</small></a>
+    <a class="btn" href="https://github.com/DimonBel/thesis-flito-showcase">This showcase repo <small>DimonBel/thesis-flito-showcase</small></a>
+    <a class="btn" href="https://huggingface.co/apple/FLiTo">FLiTo weights <small>apple/FLiTo</small></a>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b>1 image → 1.09–2.23 s</b><span>FLiTo 1-step generation per scene on the Colab T4 after the 35.9 s first-request warm-up, plus 2.07–4.68 s to decode the SDF mesh</span></div>
+    <div class="kpi basek"><b>16–66 views</b><span>registered views my local pipeline reconstructs each object from (45–66 on nine scenes; 16 on the two sparse sets, 32 of 53 on fine_fence); full run not re-timed here — recorded export-only step 165–614 s</span></div>
+    <div class="kpi"><b>38.0 MB vs 35.2 MB</b><span>FLiTo web meshes (12 files, 1,434,824 faces) vs 12 baseline web copies (816,692 faces); both loaded on this page = 73.2 MB</span></div>
+    <div class="kpi basek"><b>12 / 12 compared</b><span>each scene: two model-viewer panels, a numbers table (input, faces, bytes, runtime, source → web) and an honest verdict; neither side is ground truth</span></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<section id="summary">
+  <h2><span class="num">01</span>Summary — 12 scenes at a glance</h2>
+  <p class="sub">Baseline numbers are the local pipeline's own record (views and source mesh from each scene's thesis output, web
+  copy facts from the hub manifest, export-only runtime from <code>final/stats.json</code>); FLiTo numbers are measured from the
+  Colab T4 run. Click a scene name to jump to its viewers. “Runtime” definitions differ per side — see the note below the table.</p>
+  <div class="legend">
+    <span><span class="dot base"></span><b>My local pipeline (baseline)</b> — multi-view, COLMAP + dense stereo + Poisson + isolation + texture</span>
+    <span><span class="dot flito"></span><b>Apple FLiTo 1-step</b> — single image, generative, SDF mesh decoded on a Colab Tesla T4</span>
+  </div>
+  <div class="table-wrap"><table class="ctbl">
+    <thead><tr><th>scene</th><th>baseline views</th><th>FLiTo input</th><th>baseline faces</th><th>FLiTo faces raw → web</th><th>baseline size</th><th>FLiTo size</th><th>baseline runtime *</th><th>FLiTo runtime T4 gen + mesh</th><th>verdict</th></tr></thead>
+    <tbody>
+<tr><th scope="row"><a href="#scene-templeRing"><code>templeRing</code></a></th><td class="num">47 of 47</td><td class="num">1 image</td><td class="num">64,979</td><td class="num">398,150 → 119,995</td><td class="num">1.95 MB</td><td class="num">3.12 MB</td><td class="num">374.4 s <small>export-only</small></td><td class="num">35.9 s <span class='warn'>warm-up</span> + 2.86 s</td><td class="verdict"><span class="edge mixed">mixed</span>FLiTo front matches closely; baseline has real depth</td></tr>
+<tr><th scope="row"><a href="#scene-dinoRing"><code>dinoRing</code></a></th><td class="num">48 of 48</td><td class="num">1 image</td><td class="num">64,999</td><td class="num">693,976 → 119,997</td><td class="num">1.95 MB</td><td class="num">3.12 MB</td><td class="num">375.6 s <small>export-only</small></td><td class="num">1.67 s + 3.84 s</td><td class="verdict"><span class="edge baseline">baseline ahead</span>Baseline: upright 360° toy; FLiTo: sideways relief</td></tr>
+<tr><th scope="row"><a href="#scene-templeSparse"><code>templeSparse</code></a></th><td class="num">16 of 16</td><td class="num">1 image</td><td class="num">60,000</td><td class="num">443,068 → 119,996</td><td class="num">3.41 MB</td><td class="num">3.12 MB</td><td class="num">344.2 s <small>export-only</small></td><td class="num">1.48 s + 3.04 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>FLiTo cleaner front; baseline thin and noisy (16 views)</td></tr>
+<tr><th scope="row"><a href="#scene-dinoSparse"><code>dinoSparse</code></a></th><td class="num">16 of 16</td><td class="num">1 image</td><td class="num">60,000</td><td class="num">664,068 → 119,996</td><td class="num">3.01 MB</td><td class="num">3.12 MB</td><td class="num">388.7 s <small>export-only</small></td><td class="num">1.72 s + 4.53 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>FLiTo cleaner relief; baseline noisy (16 views, 6 registered)</td></tr>
+<tr><th scope="row"><a href="#scene-bust"><code>bust</code></a></th><td class="num">47 of 52</td><td class="num">1 image</td><td class="num">60,000</td><td class="num">517,562 → 119,995</td><td class="num">2.18 MB</td><td class="num">3.12 MB</td><td class="num">459.1 s <small>export-only</small></td><td class="num">1.37 s + 3.86 s</td><td class="verdict"><span class="edge mixed">mixed</span>FLiTo good front likeness; baseline full textured head</td></tr>
+<tr><th scope="row"><a href="#scene-ganesha"><code>ganesha</code></a></th><td class="num">55 of 55</td><td class="num">1 image</td><td class="num">59,996</td><td class="num">758,978 → 119,998</td><td class="num">3.10 MB</td><td class="num">3.12 MB</td><td class="num">305.7 s <small>export-only</small></td><td class="num">2.23 s + 4.68 s</td><td class="verdict"><span class="edge mixed">mixed</span>FLiTo front closely matches; baseline is full round</td></tr>
+<tr><th scope="row"><a href="#scene-fine_dino_skull"><code>fine_dino_skull</code></a></th><td class="num">66 of 66</td><td class="num">1 image</td><td class="num">154,302</td><td class="num">687,364 → 119,994</td><td class="num">9.57 MB</td><td class="num">3.11 MB</td><td class="num">353.3 s <small>export-only</small></td><td class="num">1.76 s + 4.10 s</td><td class="verdict"><span class="edge mixed">mixed</span>FLiTo crisper lateral view; baseline is a closed volume</td></tr>
+<tr><th scope="row"><a href="#scene-fine_fence"><code>fine_fence</code></a></th><td class="num">32 of 53</td><td class="num">1 image</td><td class="num">64,290</td><td class="num">114,854 → 114,854</td><td class="num">1.86 MB</td><td class="num">3.68 MB</td><td class="num">508.0 s <small>export-only</small></td><td class="num">1.09 s + 2.07 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>Both complete panels; FLiTo cleaner, tilted with the frame</td></tr>
+<tr><th scope="row"><a href="#scene-fine_flower"><code>fine_flower</code></a></th><td class="num">60 of 60</td><td class="num">1 image</td><td class="num">64,884</td><td class="num">390,822 → 120,000</td><td class="num">1.91 MB</td><td class="num">3.13 MB</td><td class="num">613.6 s <small>export-only</small></td><td class="num">1.65 s + 3.24 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>FLiTo clearly cleaner; baseline fragmented</td></tr>
+<tr><th scope="row"><a href="#scene-fine_octopus"><code>fine_octopus</code></a></th><td class="num">51 of 51</td><td class="num">1 image</td><td class="num">60,000</td><td class="num">178,168 → 120,000</td><td class="num">2.93 MB</td><td class="num">3.12 MB</td><td class="num">165.3 s <small>export-only</small></td><td class="num">1.09 s + 2.48 s</td><td class="verdict"><span class="edge mixed">mixed</span>FLiTo cleaner but fused arms; baseline fuller specimen</td></tr>
+<tr><th scope="row"><a href="#scene-fine_plant"><code>fine_plant</code></a></th><td class="num">45 of 45</td><td class="num">1 image</td><td class="num">45,122</td><td class="num">345,168 → 120,000</td><td class="num">1.68 MB</td><td class="num">3.12 MB</td><td class="num">191.2 s <small>export-only</small></td><td class="num">1.38 s + 3.00 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>FLiTo far better; baseline pot and leaves melted</td></tr>
+<tr><th scope="row"><a href="#scene-ignatius"><code>ignatius</code></a></th><td class="num">66 of 66</td><td class="num">1 image</td><td class="num">58,120</td><td class="num">358,404 → 119,999</td><td class="num">1.68 MB</td><td class="num">3.12 MB</td><td class="num">498.4 s <small>export-only</small></td><td class="num">1.27 s + 2.74 s</td><td class="verdict"><span class="edge flito">FLiTo ahead</span>Both strong; FLiTo cleaner, baseline greener and lumpier</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tbl-note">Baseline faces / size are the web-optimised copies shown on this page (source meshes are larger: 45,122–2,379,158 faces, 4.4–176 MB).
+  FLiTo faces / size: raw Colab SDF mesh (114,854–758,978 faces, 3.7–24.3 MB) → decimated web GLB.
+  “Baseline runtime” is the export-only runtime recorded in the thesis pipeline's <code>final/stats.json</code> (165.3–613.6 s): it covers the export stage only, is not the full COLMAP + MVS + Poisson run, and is not comparable with FLiTo's numbers.
+  “FLiTo runtime” is 1-step generation (+ 3DGS decode and .ply save) and SDF mesh decode per scene on the patched Colab T4; wall time per HTTP request was 5.7–9.6 s.
+  Verdict chips: <span class="edge baseline">baseline ahead</span> <span class="edge flito">FLiTo ahead</span> <span class="edge mixed">mixed</span> — editorial calls after viewing both meshes, not measured scores.</p>
+</section>
+
+<section id="what">
+  <h2><span class="num">02</span>What this comparison shows</h2>
+  <p class="sub">FLiTo needs one image and about a second to generate the 3D Gaussians (a few more seconds for the SDF mesh), but it
+  is a single-view generative model: what the camera did not see is guessed from an Objaverse-trained prior, so its meshes are
+  often shallow reliefs with flat backs and have no multi-view consistency. My local thesis pipeline needs 45–66 views on nine
+  scenes (16 on the two sparse sets, 32 of 53 registered on fine_fence) and minutes of reconstruction, but it measures the object
+  from all those views and yields complete 360° objects. Neither side has a ground-truth accuracy claim here: this is a visual,
+  structural and recorded-numbers comparison, not a benchmark.</p>
+  <div class="grid2">
+    <div class="info"><h3>Where FLiTo wins</h3><ul>
+      <li><strong>Input budget:</strong> one 518×518 masked RGBA frame per scene (vs 16–66 registered views) — no COLMAP, no camera poses, no texture atlas.</li>
+      <li><strong>Speed:</strong> 1.09–2.23 s 1-step generation + 2.07–4.68 s SDF mesh per scene on a free Colab T4 (after a 35.9 s warm-up).</li>
+      <li><strong>Cleanliness on several scenes:</strong> <code>fine_plant</code>, <code>fine_flower</code>, <code>fine_fence</code>, <code>ignatius</code> and the sparse <code>templeSparse</code> / <code>dinoSparse</code> look cleaner and more legible than the baseline copy — sometimes much cleaner (plant, flower).</li>
+      <li><strong>Uniform format:</strong> 1,434,824 faces across 12 files of 3.11–3.68 MB, vertex-coloured, no textures.</li>
+    </ul></div>
+    <div class="info"><h3>Where my local pipeline wins</h3><ul>
+      <li><strong>Complete 3D:</strong> real depth, backs and sides measured from 16–66 views — a thick sandstone block for <code>templeRing</code>, a round <code>ganesha</code>, a closed skull volume for <code>fine_dino_skull</code>, a full back of the head for <code>bust</code>.</li>
+      <li><strong>No invented geometry:</strong> unseen regions are missing or noisy rather than hallucinated into smooth blobs; the dino is an upright toy, not a sideways relief.</li>
+      <li><strong>Surface detail:</strong> textured outputs (baseColour atlases: bust, ganesha, octopus, plant, skull, ignatius, sparse rings) or baked vertex colour carry the photographed colour detail.</li>
+      <li><strong>Its weak spots are honest too:</strong> <code>fine_plant</code> (melted pot/leaves) and <code>fine_flower</code> (fragmented) are poor; the sparse sets have only 16 views (the hub notes 6 registered for <code>dinoSparse</code>); <code>fine_fence</code> registered 32 of 53 frames.</li>
+    </ul></div>
+    <div class="info"><h3>Where FLiTo falls short</h3><ul>
+      <li><strong>Shallow reliefs with flat backs:</strong> <code>templeRing</code>, <code>templeSparse</code> (≈ a quarter as deep as the baseline), <code>ganesha</code> (compressed depth, flat grey back slab), <code>dinoRing</code> and <code>dinoSparse</code> (flat disc back).</li>
+      <li><strong>One-sided shell:</strong> <code>fine_dino_skull</code> is crisp from the input side but hollow from the side and back.</li>
+      <li><strong>Invented backs:</strong> <code>bust</code> (blob hair and shirt, flat cut at the bottom), <code>ganesha</code> (smeared back).</li>
+      <li><strong>Fused fine structure:</strong> a few fence bars, lower flower stems, octopus arms; surfaces are smoother and blobbier than photogrammetry.</li>
+      <li><strong>Follows the frame:</strong> the dino scenes reproduce a sideways/top-down view because that is what the chosen frame shows.</li>
+      <li><strong>Not run:</strong> only the 1-step generator on a patched T4 — no 4-step generators, no teachers, no PBR mesh.</li>
+    </ul></div>
+    <div class="info"><h3>Neither side is ground truth</h3><ul>
+      <li>No Chamfer distance, F-score or other accuracy metric is reported for either side; the viewers auto-frame each mesh independently (different scales, origins and some orientations).</li>
+      <li>The baseline is the thesis pipeline's own pre-existing output, web-optimised for display (45k–154k faces, 1.68–9.57 MB) — not a fresh re-run and not a controlled benchmark.</li>
+      <li>FLiTo is a supplementary single-image generative reference: its meshes are not watertight (dozens of tiny floating islands, open boundary edges) and show one plausible interpretation of a single view.</li>
+      <li>Both sides' numbers come from their own records: thesis <code>final/stats.json</code> / hub manifest vs the Colab T4 job record; runtimes are not comparable.</li>
+    </ul></div>
+  </div>
+  <div class="callout"><strong>Bottom line.</strong> FLiTo needs 1 image and ~1–2 s (plus ~2–5 s for the SDF mesh) on a free T4, but produces single-view generative meshes — often shallow reliefs with flat backs, no multi-view consistency, unseen sides guessed. My local pipeline needs 45–66 views on nine scenes (16 on the sparse sets, 32 on fine_fence) and a multi-view COLMAP + dense stereo + Poisson + isolation + texture run measured in minutes, and gives complete 360° objects. On a handful of scenes FLiTo is the better-looking mesh; on most the local pipeline is the more complete 3D result. Neither is claimed to be accurate ground truth.</div>
+</section>
+
+<section id="scenes">
+  <h2><span class="num">03</span>Scene by scene — my local pipeline vs Apple FLiTo</h2>
+  <p class="sub">Each block pairs the baseline reconstruction (amber, left) with the FLiTo SDF mesh (mint, right) in independent
+  turntables — drag to orbit. The table underneath repeats the numbers that matter for that scene: input, mesh size, web size,
+  source-to-web reduction, runtime definitions and a one-paragraph verdict. FLiTo meshes are rotated upright so the input view faces
+  the default camera; baselines for <code>templeSparse</code> and <code>fine_fence</code> are shown at their best angle.</p>
+
+<article class="card cmp" id="scene-templeRing">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 01 · <code>templeRing</code> · <span class="edge mixed">mixed</span></div>
+      <h3>Temple ring</h3>
+      <p class="blurb">Stone temple structure, 47-frame orbit, 640×480 frames.</p>
+    </div>
+    <div class="src-frame" title="templeR0001.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>templeR0001.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 47 views</span></figcaption>
+      <model-viewer src="baseline/templeRing.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Temple ring"></model-viewer>
+      <div class="viewer-foot">Baseline: 64,979 faces · 32,551 verts · 1.95 MB web · vertex colour · 47 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/templeRing.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Temple ring"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,995 faces · 59,984 verts · 3.12 MB web (raw 398,150 faces / 12.74 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>47 views (47 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>templeR0001.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>64,979 faces · 32,551 verts · vertex colour (COLOR_0), no texture</td>
+        <td>119,995 faces · 59,984 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.95 MB (1,952,752 B)</td>
+        <td>3.12 MB (3,120,428 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>819,427 faces source mesh → 64,979 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/templeRing.glb · source 61.9 MB</small></td>
+        <td>398,150 raw faces / 12.74 MB (Colab GLB) → 119,995 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 96.6 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 374.4 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>first request after server start: generation 35.9 s (eager warm-up, torch.compile off) + SDF mesh 2.86 s on the Colab T4 · wall time not recorded for the first request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">My pipeline rebuilds a thick, complete sandstone block with true depth from 47 views; FLiTo&#x27;s 1-image result matches the facade and ochre colour closely from the input side but is a shallow relief roughly a quarter as deep, with a flat back that mirrors the front.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-dinoRing">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 02 · <code>dinoRing</code> · <span class="edge baseline">baseline ahead</span></div>
+      <h3>Dino ring</h3>
+      <p class="blurb">White toy triceratops, 48-frame ring orbit, 640×480 frames.</p>
+    </div>
+    <div class="src-frame" title="dinoR0001.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>dinoR0001.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 48 views</span></figcaption>
+      <model-viewer src="baseline/dinoRing.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Dino ring"></model-viewer>
+      <div class="viewer-foot">Baseline: 64,999 faces · 32,578 verts · 1.95 MB web · vertex colour · 48 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/dinoRing.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Dino ring"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,997 faces · 59,997 verts · 3.12 MB web (raw 693,976 faces / 22.22 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>48 views (48 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>dinoR0001.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>64,999 faces · 32,578 verts · vertex colour (COLOR_0), no texture</td>
+        <td>119,997 faces · 59,997 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.95 MB (1,953,964 B)</td>
+        <td>3.12 MB (3,120,964 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>675,987 faces source mesh → 64,999 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/dinoRing.glb · source 51.4 MB</small></td>
+        <td>693,976 raw faces / 22.22 MB (Colab GLB) → 119,997 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 150.8 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 375.6 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.67 s + SDF mesh 3.84 s on the Colab T4 (fp16, xformers) · wall 8.2 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">The baseline is a complete white toy triceratops standing on its legs from 48 views. FLiTo reproduces the chosen frame literally — the toy as the ring camera saw it, lying sideways/top-down — as a smooth shallow relief with a flat disc at the back; it is not an upright toy.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-templeSparse">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 03 · <code>templeSparse</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Temple sparse</h3>
+      <p class="blurb">Stone temple structure, sparse 16-frame set, 640×480.</p>
+    </div>
+    <div class="src-frame" title="templeSR0001.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>templeSR0001.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 16 views</span></figcaption>
+      <model-viewer src="baseline/templeSparse.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="30deg 70deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Temple sparse"></model-viewer>
+      <div class="viewer-foot">Baseline: 60,000 faces · 78,889 verts · 3.41 MB web · textured · 16 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/templeSparse.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Temple sparse"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,996 faces · 60,015 verts · 3.12 MB web (raw 443,068 faces / 14.18 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>16 views (16 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>templeSR0001.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>60,000 faces · 78,889 verts · textured baseColour (1024, 550) RGB (WebP baseColor)</td>
+        <td>119,996 faces · 60,015 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>3.41 MB (3,409,164 B)</td>
+        <td>3.12 MB (3,121,672 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>312,746 faces source mesh → 60,000 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 23.7 MB</small></td>
+        <td>443,068 raw faces / 14.18 MB (Colab GLB) → 119,996 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 106.6 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 344.2 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.48 s + SDF mesh 3.04 s on the Colab T4 (fp16, xformers) · wall 7.1 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">From only 16 views the baseline is a thin, noisy reconstruction that shows edge-on at the default angle; FLiTo&#x27;s independent run on the same frame as templeRing gives a cleaner, better-coloured facade from the front — still as a shallow relief, and still without the ring depth.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-dinoSparse">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 04 · <code>dinoSparse</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Dino sparse</h3>
+      <p class="blurb">White toy triceratops, sparse 16-frame set, 640×480.</p>
+    </div>
+    <div class="src-frame" title="dinoSR0001.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>dinoSR0001.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 16 views</span></figcaption>
+      <model-viewer src="baseline/dinoSparse.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Dino sparse"></model-viewer>
+      <div class="viewer-foot">Baseline: 60,000 faces · 67,916 verts · 3.01 MB web · textured · 16 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/dinoSparse.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Dino sparse"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,996 faces · 59,908 verts · 3.12 MB web (raw 664,068 faces / 21.25 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>16 views (16 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>dinoSR0001.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>60,000 faces · 67,916 verts · textured baseColour (1024, 604) RGB (WebP baseColor)</td>
+        <td>119,996 faces · 59,908 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>3.01 MB (3,012,564 B)</td>
+        <td>3.12 MB (3,117,396 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>568,578 faces source mesh → 60,000 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 42.1 MB</small></td>
+        <td>664,068 raw faces / 21.25 MB (Colab GLB) → 119,996 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 146.7 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 388.7 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.72 s + SDF mesh 4.53 s on the Colab T4 (fp16, xformers) · wall 8.9 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">The 16-view baseline is noisier and thinner in the frill and legs (the hub notes only 6 registered views in its source record). FLiTo, run on the sparse set&#x27;s own frame (dinoSR0001.png), gives a cleaner sideways relief with chunkier spikes and a flat back — closer to the frame, not a complete upright toy.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-bust">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 05 · <code>bust</code> · <span class="edge mixed">mixed</span></div>
+      <h3>Bust</h3>
+      <p class="blurb">Head-and-shoulders capture of a person, 52 frames available (47 used by the baseline), 1504×2256 portrait frames.</p>
+    </div>
+    <div class="src-frame" title="21.jpg (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>21.jpg</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 47 views (of 52 frames)</span></figcaption>
+      <model-viewer src="baseline/bust.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Bust"></model-viewer>
+      <div class="viewer-foot">Baseline: 60,000 faces · 54,537 verts · 2.18 MB web · textured · 47 views (of 52 frames)</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/bust.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Bust"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,995 faces · 60,070 verts · 3.12 MB web (raw 517,562 faces / 16.57 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>47 views of 52 frames — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>21.jpg</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>60,000 faces · 54,537 verts · textured baseColour (1024, 354) RGB</td>
+        <td>119,995 faces · 60,070 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>2.18 MB (2,182,604 B)</td>
+        <td>3.12 MB (3,123,872 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>160,784 faces source mesh → 60,000 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/bust.glb · source 14.8 MB</small></td>
+        <td>517,562 raw faces / 16.57 MB (Colab GLB) → 119,995 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 114.8 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 459.1 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.37 s + SDF mesh 3.86 s on the Colab T4 (fp16, xformers) · wall 7.8 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">The baseline from 47 of 52 frames keeps the real face and shirt texture and a complete back of the head, though the sides are noisy and the shirt renders glossy. FLiTo gets a recognisable likeness from one image — front and profile — but the surface is softer, the shoulders are narrower, the bottom is cut flat and the back of the head and shirt are invented blobs.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-ganesha">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 06 · <code>ganesha</code> · <span class="edge mixed">mixed</span></div>
+      <h3>Ganesha</h3>
+      <p class="blurb">Painted Ganesha figurine, 55 portrait frames, 2176×4608.</p>
+    </div>
+    <div class="src-frame" title="IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.jpg (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.jpg</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 55 views</span></figcaption>
+      <model-viewer src="baseline/ganesha.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Ganesha"></model-viewer>
+      <div class="viewer-foot">Baseline: 59,996 faces · 70,850 verts · 3.10 MB web · textured · 55 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/ganesha.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Ganesha"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,998 faces · 59,988 verts · 3.12 MB web (raw 758,978 faces / 24.29 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>55 views (55 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.jpg</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>59,996 faces · 70,850 verts · textured baseColour (1024, 303) RGB</td>
+        <td>119,998 faces · 59,988 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>3.10 MB (3,096,844 B)</td>
+        <td>3.12 MB (3,120,608 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>342,530 faces source mesh → 59,996 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/ganesha.glb · source 25.2 MB</small></td>
+        <td>758,978 raw faces / 24.29 MB (Colab GLB) → 119,998 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 166.2 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 305.7 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 2.23 s + SDF mesh 4.68 s on the Colab T4 (fp16, xformers) · wall 9.6 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">Both read as the same painted figurine from the front: crown, four arms, trunk, colours and turquoise base line up. The baseline (55 views) is round and complete from every side; FLiTo is compressed into a relief with a flat grey slab behind the figure and an invented, smeared back.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-fine_dino_skull">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 07 · <code>fine_dino_skull</code> · <span class="edge mixed">mixed</span></div>
+      <h3>Fine dino skull</h3>
+      <p class="blurb">Dinosaur skull, 66 frames, 900×900.</p>
+    </div>
+    <div class="src-frame" title="000.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>000.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 66 views</span></figcaption>
+      <model-viewer src="baseline/fine_dino_skull.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Fine dino skull"></model-viewer>
+      <div class="viewer-foot">Baseline: 154,302 faces · 236,720 verts · 9.57 MB web · textured · 66 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/fine_dino_skull.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Fine dino skull"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,994 faces · 59,838 verts · 3.11 MB web (raw 687,364 faces / 21.99 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>66 views (66 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>000.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>154,302 faces · 236,720 verts · textured baseColour (1024, 347) RGB (WebP baseColor)</td>
+        <td>119,994 faces · 59,838 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>9.57 MB (9,574,656 B)</td>
+        <td>3.11 MB (3,114,580 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>866,016 faces source mesh → 154,302 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 64.8 MB</small></td>
+        <td>687,364 raw faces / 21.99 MB (Colab GLB) → 119,994 faces web (3.11 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 155.7 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 353.3 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.76 s + SDF mesh 4.10 s on the Colab T4 (fp16, xformers) · wall 8.4 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">FLiTo&#x27;s lateral skull is crisp — open jaw, teeth rows, orbit and fenestrae — and looks sharper than the dark, noisy 154k-face / 9.57 MB textured baseline. But the baseline is a solid skull on both sides, while FLiTo is a one-sided shell: from the side and back you look into the hollow inside of the lateral wall.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-fine_fence">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 08 · <code>fine_fence</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Fine fence</h3>
+      <p class="blurb">Ornate metal fence panel, 53 frames available (COLMAP registered 32; baseline uses those 32), 600×600.</p>
+    </div>
+    <div class="src-frame" title="039.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>039.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 32 views (of 53 frames)</span></figcaption>
+      <model-viewer src="baseline/fine_fence.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="90deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Fine fence"></model-viewer>
+      <div class="viewer-foot">Baseline: 64,290 faces · 30,229 verts · 1.86 MB web · vertex colour · 32 views (of 53 frames)</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/fine_fence.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Fine fence"></model-viewer>
+      <div class="viewer-foot">FLiTo: 114,854 faces · 57,548 verts · 3.68 MB web (raw 114,854 faces / 3.68 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>32 views of 53 frames — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>039.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>64,290 faces · 30,229 verts · vertex colour (COLOR_0), no texture</td>
+        <td>114,854 faces · 57,548 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.86 MB (1,860,948 B)</td>
+        <td>3.68 MB (3,681,268 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>1,951,094 faces source mesh → 64,290 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 143.4 MB</small></td>
+        <td>114,854 raw faces / 3.68 MB (Colab GLB) → 114,854 faces web (3.68 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 39.2 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 508.0 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.09 s + SDF mesh 2.07 s on the Colab T4 (fp16, xformers) · wall 5.7 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">Both reconstruct the whole ornate panel with its end posts and open lattice. The baseline (32 of 53 frames registered) is noisier and greener; FLiTo is cleaner with grey paint and mossy feet, follows the 3/4 roll of its input frame so the panel is tilted, and merges a few thin bars.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-fine_flower">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 09 · <code>fine_flower</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Fine flower</h3>
+      <p class="blurb">Pink flower bouquet, 60 frames, 1200×800.</p>
+    </div>
+    <div class="src-frame" title="000.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>000.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 60 views</span></figcaption>
+      <model-viewer src="baseline/fine_flower.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Fine flower"></model-viewer>
+      <div class="viewer-foot">Baseline: 64,884 faces · 31,330 verts · 1.91 MB web · vertex colour · 60 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/fine_flower.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Fine flower"></model-viewer>
+      <div class="viewer-foot">FLiTo: 120,000 faces · 60,113 verts · 3.13 MB web (raw 390,822 faces / 12.51 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>60 views (60 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>000.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>64,884 faces · 31,330 verts · vertex colour (COLOR_0), no texture</td>
+        <td>120,000 faces · 60,113 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.91 MB (1,907,708 B)</td>
+        <td>3.13 MB (3,125,620 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>2,379,158 faces source mesh → 64,884 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 176.0 MB</small></td>
+        <td>390,822 raw faces / 12.51 MB (Colab GLB) → 120,000 faces web (3.13 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 124.0 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 613.6 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.65 s + SDF mesh 3.24 s on the Colab T4 (fp16, xformers) · wall 7.5 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">The baseline from 60 views is fragmented and shredded — hard to read as a bouquet. FLiTo&#x27;s single-image bouquet is coherent from front, side and back: pink lily petals, stamens, buds and branching stems, with only minor fusing at the bottom of the stem bundle.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-fine_octopus">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 10 · <code>fine_octopus</code> · <span class="edge mixed">mixed</span></div>
+      <h3>Fine octopus</h3>
+      <p class="blurb">Octopus specimen, 51 frames, 600×600.</p>
+    </div>
+    <div class="src-frame" title="000.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>000.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 51 views</span></figcaption>
+      <model-viewer src="baseline/fine_octopus.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Fine octopus"></model-viewer>
+      <div class="viewer-foot">Baseline: 60,000 faces · 66,880 verts · 2.93 MB web · textured · 51 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/fine_octopus.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Fine octopus"></model-viewer>
+      <div class="viewer-foot">FLiTo: 120,000 faces · 60,010 verts · 3.12 MB web (raw 178,168 faces / 5.70 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>51 views (51 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>000.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>60,000 faces · 66,880 verts · textured baseColour (1024, 351) RGB</td>
+        <td>120,000 faces · 60,010 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>2.93 MB (2,929,320 B)</td>
+        <td>3.12 MB (3,121,500 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>167,336 faces source mesh → 60,000 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/fine_octopus.glb · source 12.7 MB</small></td>
+        <td>178,168 raw faces / 5.70 MB (Colab GLB) → 120,000 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 50.7 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 165.3 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.09 s + SDF mesh 2.48 s on the Colab T4 (fp16, xformers) · wall 6.2 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">The baseline (51 views) is a complete brown specimen lying horizontally at its default orbit, lumpy around the arm crown. FLiTo keeps the frame&#x27;s vertical layout and has the cleaner surface and colour, but some arms fuse into a clump, a few tips are ragged, and it is thinner on fine arm structure.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-fine_plant">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 11 · <code>fine_plant</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Fine plant</h3>
+      <p class="blurb">Potted Monstera plant, 45 frames, 450×450.</p>
+    </div>
+    <div class="src-frame" title="000.png (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>000.png</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 45 views</span></figcaption>
+      <model-viewer src="baseline/fine_plant.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Fine plant"></model-viewer>
+      <div class="viewer-foot">Baseline: 45,122 faces · 40,608 verts · 1.68 MB web · textured · 45 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/fine_plant.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Fine plant"></model-viewer>
+      <div class="viewer-foot">FLiTo: 120,000 faces · 59,941 verts · 3.12 MB web (raw 345,168 faces / 11.05 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>45 views (45 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>000.png</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>45,122 faces · 40,608 verts · textured baseColour (1024, 382) RGB</td>
+        <td>120,000 faces · 59,941 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.68 MB (1,683,068 B)</td>
+        <td>3.12 MB (3,118,740 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>45,122 faces source mesh → 45,122 faces web copy<br><small>byte-identical copy of the shared asset _shared/baseline/fine_plant.glb · source 4.4 MB</small></td>
+        <td>345,168 raw faces / 11.05 MB (Colab GLB) → 120,000 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 99.7 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 191.2 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.38 s + SDF mesh 3.00 s on the Colab T4 (fp16, xformers) · wall 7.1 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">This is the clearest win for FLiTo: the pot, four-legged wooden stand with white-dipped feet and individual variegated Monstera leaves are consistent from front, side and back. The 45-view baseline is melted — the pot and leaves are broken up and hard to recognise.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+
+<article class="card cmp" id="scene-ignatius">
+  <header class="card-head">
+    <div class="card-title">
+      <div class="eyebrow">Scene 12 · <code>ignatius</code> · <span class="edge flito">FLiTo ahead</span></div>
+      <h3>Ignatius</h3>
+      <p class="blurb">Seated St. Ignatius statue on a rock base, 66 frames, 1920×1080 (masks from iter2_coverage).</p>
+    </div>
+    <div class="src-frame" title="000049.jpg (file name only; photographs are not published)">
+      <span class="k">FLiTo input frame</span><code>000049.jpg</code>
+    </div>
+  </header>
+
+  <div class="viewers">
+    <figure class="viewer base">
+      <figcaption><span class="swatch base"></span>My local pipeline <span class="muted">· COLMAP + dense stereo + Poisson + texture/isolation · 66 views</span></figcaption>
+      <model-viewer src="baseline/ignatius.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Local thesis pipeline (baseline) reconstruction of Ignatius"></model-viewer>
+      <div class="viewer-foot">Baseline: 58,120 faces · 38,260 verts · 1.68 MB web · textured · 66 views</div>
+    </figure>
+    <figure class="viewer flito">
+      <figcaption><span class="swatch flito"></span>Apple FLiTo 1-step (1 image) <span class="muted">· SDF mesh generated on a Colab T4</span></figcaption>
+      <model-viewer src="models/ignatius.glb" camera-controls touch-action="pan-y" interaction-prompt="none"
+        camera-orbit="0deg 75deg 105%"
+        shadow-intensity="0" exposure="1" alt="Apple FLiTo 1-step single-image SDF mesh of Ignatius"></model-viewer>
+      <div class="viewer-foot">FLiTo: 119,999 faces · 59,956 verts · 3.12 MB web (raw 358,404 faces / 11.47 MB) · 1 image · 1 step</div>
+    </figure>
+  </div>
+
+  <div class="table-wrap cmp-wrap"><table class="cmp-tbl">
+    <thead><tr><th></th><th class="cb">My local pipeline (baseline)</th><th class="cf">Apple FLiTo 1-step</th></tr></thead>
+    <tbody>
+      <tr><th>Input</th>
+        <td>66 views (66 frames) — COLMAP SfM + dense stereo + Poisson + isolation + texture<br><small>all registered views of the object; pre-existing thesis output</small></td>
+        <td>1 image — frame <code>000049.jpg</code>, 518×518 RGBA (masked)<br><small>same frame + SAM2 mask as the TripoSR showcase; no poses, no multi-view</small></td></tr>
+      <tr><th>Mesh on this page</th>
+        <td>58,120 faces · 38,260 verts · textured baseColour (1024, 603) RGB (WebP baseColor)</td>
+        <td>119,999 faces · 59,956 verts · vertex colour (COLOR_0), no texture</td></tr>
+      <tr><th>Size on this page</th>
+        <td>1.68 MB (1,677,628 B)</td>
+        <td>3.12 MB (3,119,332 B)</td></tr>
+      <tr><th>Source → web</th>
+        <td>58,120 faces source mesh → 58,120 faces web copy<br><small>byte-identical copy of the baseline built for the TripoSR showcase (triposr/site/baseline/) · source 5.9 MB</small></td>
+        <td>358,404 raw faces / 11.47 MB (Colab GLB) → 119,999 faces web (3.12 MB)<br><small>meshoptimizer to a 120k-face budget + upright rotation baked · 3DGS .ply 82.8 MB recorded in the Colab job, not published</small></td></tr>
+      <tr><th>Runtime</th>
+        <td>export-only 498.4 s recorded in the thesis pipeline's <code>final/stats.json</code><br><small>not comparable: the recorded figure is the export stage only; the full COLMAP + MVS + Poisson run was not re-timed for this showcase</small></td>
+        <td>1-step generation 1.27 s + SDF mesh 2.74 s on the Colab T4 (fp16, xformers) · wall 6.6 s per HTTP request<br><small>generation = 1-step latent tokens → 3D Gaussians → .ply save; SDF mesh = voxel cells, sparse network, FlexiCubes, Gaussian colours, GLB</small></td></tr>
+      <tr><th>Verdict</th>
+        <td colspan="2" class="verdict">Both give a complete seated statue, from the front, in profile and from behind. The 66-view baseline carries the green patina and rough rock texture but is lumpier in the robe and base; FLiTo is cleaner and smoother, though paler/greyer, with a smoothed face and hands and a simplified base.</td></tr>
+    </tbody>
+  </table></div>
+</article>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <div class="row">
+    <div>
+      <p><strong>FLiTo vs the local thesis pipeline (baseline)</strong> — dedicated comparison page for the FLiTo showcase.</p>
+      <p>FLiTo: <a href="https://github.com/apple-aiml-research/ml-flito">apple-aiml-research/ml-flito</a> · weights <a href="https://huggingface.co/apple/FLiTo">apple/FLiTo</a> @ <code>b84cb6fe86</code> · license apple-amlr (research / non-commercial).</p>
+      <p>Only generated meshes, measured numbers and frame file names are published — no input photographs or masks. No accuracy metric is claimed for either side.</p>
+    </div>
+    <div>
+      <p><a href="index.html">FLiTo showcase index</a> · <a href="data/results.json">data/results.json</a></p>
+      <p><a href="https://github.com/DimonBel/thesis-flito-showcase">github.com/DimonBel/thesis-flito-showcase</a></p>
+      <p>Viewer: Google model-viewer 0.8.2, bundled locally. No CDN, no trackers, no cookies.</p>
+    </div>
+  </div>
+</div></footer>
+
+</body>
+</html>
