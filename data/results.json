@@ -1,0 +1,2679 @@
+{
+ "schema": "thesis-flito-showcase/1",
+ "generated_on": "2026-12-20",
+ "site_url": "https://dimonbel.github.io/thesis-flito-showcase/",
+ "repo_url": "https://github.com/DimonBel/thesis-flito-showcase",
+ "method": {
+  "name": "FLiTo (Fast High-Fidelity 3D Generation via Image Supervision)",
+  "authors": "Dorian Chan*, Niki Nezakati*, Muhammed Kocabas, Vishwanath Saragadam, Oncel Tuzel, Jen-Hao Rick Chang* (Apple)",
+  "code": "https://github.com/apple-aiml-research/ml-flito",
+  "code_commit_tested": "8eb704e8fc34c09b86e939cfe105ced95a1cb78c",
+  "weights": "https://huggingface.co/apple/FLiTo",
+  "weights_revision": "b84cb6fe868b9724c27b9c832dccd743c9af7d9a",
+  "weights_license": "apple-amlr (Apple Machine Learning Research Model License — research / non-commercial only)",
+  "project_page": "https://apple-aiml-research.github.io/ml-flito/",
+  "paper_note": "README and HF model card carry a placeholder arXiv link (TODO(release)); no arXiv link is given here because none is published",
+  "pipeline": "518x518 RGBA image -> FLiTo 1-step generator (flito_1step.ckpt, iteration 170k of configs/flito/flito_1step.yaml, distilled from the MeanFlow LiTo teacher) -> LiTo latent tokens -> (a) 3D Gaussian decoder -> 3DGS .ply [generated on Colab, not published]; (b) SDF mesh decoder: lito_new_ft_voxel.ckpt supplies voxel cells -> TRELLIS sparse head (spconv) -> FlexiCubes -> vertex-coloured GLB [published, web-optimised]",
+  "generator_ran": "flito_1step.ckpt only (1-step). The 4-step generators (flito_4step_dmdinit / flito_4step_mfinit) and the flow-matching / MeanFlow teachers were NOT run.",
+  "input": "one masked RGBA frame per scene (518x518, 12% bbox margin), same frame + mask as the TripoSR showcase; mask used directly from the thesis pipeline (no rembg masking of the thesis photos needed at demo time — see environment notes)",
+  "pbr_mesh": "not run (demo PBR mesh is work in progress upstream and was disabled)"
+ },
+ "environment": {
+  "where": "Google Colab, single free Tesla T4 (16 GB VRAM, 12 GB system RAM, 2 vCPU)",
+  "upstream_env": "pixi environment 'infer' (PIXI_ENV=infer bash env/setup.sh), Linux, Python 3.11, PyTorch 2.9.1, CUDA 12.8 wheels",
+  "demo": "demos/flito/fastapi_flito_demo.py --port 8000 --checkpoint_url flito_1step, driven over HTTP from the local workstation",
+  "patches": [
+   "TRELLIS sparse attention backend switched to xformers: ATTN_BACKEND=xformers and SPARSE_ATTN_BACKEND=xformers, with xformers==0.0.33.post2 installed (Turing sm_75 is not supported by the flash-attn / default kernels the upstream environment targets for A100/H100/B200)",
+   "fp16 autocast instead of bf16 on Turing (T4 has no usable bf16) for the generator and mesh decoding",
+   "checkpoint loaded with a direct torch.load(..., mmap=True) + load_state_dict(...) instead of the upstream loader, with torch.set_default_device('cuda') and the state dict released/deleted right after loading so the 4.06 GB flito_1step.ckpt never needs its full host-RAM copy on a 12 GB RAM VM",
+   "torch.compile disabled on the T4 (upstream warm-up compiles with torch.compile on CUDA); the first request therefore acts as eager warm-up",
+   "pytorch3d compiled from source for the T4 (sm_75): about 55 minutes on 2 vCPU during environment setup",
+   "background removal (BRIA RMBG-2.0 via rembg) on CPU only when used; the showcase inputs already carried thesis SAM2 masks"
+  ],
+  "results": "after the first-request warm-up (templeRing: 35.9 s generator), 1-step generation + Gaussian decoding + PLY save took 1.09–2.23 s per scene and SDF mesh decoding took 2.07–4.68 s per scene; end-to-end wall time per HTTP request 5.7–9.6 s including upload, polling and PLY download",
+  "not_run": [
+   "4-step generators",
+   "flow-matching / MeanFlow teachers",
+   "PBR mesh",
+   "background removal on GPU",
+   "training"
+  ]
+ },
+ "published_assets": {
+  "models": "site/models/<scene>.glb — 12 web-optimised FLiTo SDF meshes (vertex-coloured, 114,854–120,000 faces, ~3.1–3.7 MB each)",
+  "baselines": "site/baseline/<scene>.glb — 12 multi-view baseline web GLBs (6 byte-identical copies of _shared/baseline, 6 byte-identical copies of the TripoSR showcase's locally built baselines)",
+  "not_published": [
+   "input photographs / masks / previews",
+   "3DGS .ply splats (39–166 MB each, never downloaded)",
+   "raw Colab GLBs (3.5–24.3 MB each)"
+  ],
+  "viewer": "model-viewer 0.8.2 (unmodified copy of _shared/model-viewer.min.js, 955,556 B)"
+ },
+ "totals": {
+  "scenes": 12,
+  "flito_source_bytes": 177666376,
+  "flito_source_faces": 5550582,
+  "flito_web_bytes": 38005980,
+  "flito_web_faces": 1434824,
+  "flito_web_verts": 717368,
+  "baseline_web_bytes": 35241220,
+  "model_viewer_bytes": 955556,
+  "models_count": 12,
+  "baselines_count": 12,
+  "meshes_transferred_if_all_loaded_bytes": 73247200,
+  "raw_ply_bytes_recorded_total": 1297394121,
+  "raw_ply_bytes_recorded_scenes": 11,
+  "raw_ply_bytes_recorded_note": "sum over the 11 scenes whose Colab record includes ply_size_bytes; templeRing's record only has the string '96.6 MB'",
+  "flito_web_under_4mb": true,
+  "baseline_max_bytes": 9574656,
+  "gen_times_excl_first_s": [
+   1.671539545059204,
+   1.4757342338562012,
+   1.721759557723999,
+   1.3747751712799072,
+   2.2259774208068848,
+   1.755915641784668,
+   1.0869829654693604,
+   1.6472699642181396,
+   1.093226432800293,
+   1.3829805850982666,
+   1.2715098857879639
+  ],
+  "gen_time_first_s": 35.9,
+  "mesh_time_min_s": 2.072,
+  "mesh_time_max_s": 4.678
+ },
+ "limitations": [
+  "Single-image generative output: unseen sides are guessed from a learned prior (Objaverse / ObjaverseXL), not measured from the object.",
+  "Quality varies by scene: surfaces are smooth and slightly blobby compared with multi-view photogrammetry; thin structures (fence bars, flower stems, octopus arms) fuse; several objects come out as shallow reliefs with a flat back (templeRing, templeSparse, ganesha, dinoRing, dinoSparse); the dino skull is an open one-sided shell; bust back and ganesha back are invented.",
+  "The mesh follows the chosen frame's orientation: dinoRing/dinoSparse inputs show the toy lying sideways, so the FLiTo meshes do too.",
+  "Trained on Objaverse / ObjaverseXL (few humans and animals), so human and animal subjects (bust, dino) are weaker than generic objects — as the upstream README itself notes.",
+  "Only the 1-step generator flito_1step.ckpt was run, on a free Colab T4 with fp16 and xformers patches. The 4-step generators, teachers and PBR mesh were not run; timings are therefore T4 timings with patches, not the B200/H100/M5 numbers in the upstream README (0.2 s / 0.2 s / 3.2 s for 1-step).",
+  "Weights are released under the Apple Machine Learning Research Model License (research / non-commercial only); the demo's default background remover BRIA RMBG-2.0 is also licensed for non-commercial use only. DINOv2 image encoder is Apache-2.0.",
+  "The published 3DGS-free showcase shows only the SDF mesh GLBs; the Gaussian splat .ply files were generated on Colab (39–166 MB each) but not downloaded or published — their sizes are reported as recorded.",
+  "Web GLBs are decimated to 120k faces (fine_fence: kept at 114,854) with meshoptimizer; raw Colab meshes are 114,854–758,978 faces. The rotation (x,y,z)->(y,z,x) is baked for upright display; raw GLBs are unrotated.",
+  "No quantitative accuracy metric (Chamfer / F-score) is reported here; the comparison with the baseline is visual and the baselines' scales and origins differ per scene.",
+  "The upstream README / model card still carry a placeholder arXiv link (TODO(release)); this showcase links only the code repo, weights and project page, all verified HTTP 200 on 2026-12-20."
+ ],
+ "scenes": [
+  {
+   "scene": "templeRing",
+   "index": 1,
+   "title": "Temple ring",
+   "blurb": "Stone temple structure, 47-frame orbit, 640×480 frames.",
+   "input": {
+    "frame": "templeR0001.png",
+    "source_image": "scenes/templeRing/images/templeR0001.png",
+    "source_mask": "scenes/templeRing/masks/templeR0001.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.232909,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "9cfbe86a8a82",
+    "ply_filename": "a_20261220_104651_2063aec3.ply",
+    "ply_size_recorded": "96.6 MB",
+    "ply_size_bytes_recorded": null,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 35.9,
+    "timings_s": null,
+    "first_run_note": "first request after server start includes warm-up/compile"
+   },
+   "mesh_decode": {
+    "glb_filename": "a_9cfbe86a8a82_sdf_finetuned.glb",
+    "total_time_s": 2.858,
+    "timings_s": null,
+    "stats": {
+     "num_faces": 398150,
+     "num_cells": 6663,
+     "num_voxels": 426432,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "backend": "TRELLIS sparse head (spconv)"
+    }
+   },
+   "wall_s": null,
+   "flito_raw": {
+    "bytes": 12741876,
+    "sha256": "e05bd82d9f65404634c09d19b4d69c0b761495be2809927efe309462bd56d1b1",
+    "faces": 398150,
+    "verts": 199072,
+    "welded_verts": 199071,
+    "extents_raw_xyz": [
+     0.77,
+     1.955,
+     1.264
+    ],
+    "bounds_raw": [
+     [
+      -0.368,
+      -0.959,
+      -0.655
+     ],
+     [
+      0.402,
+      0.996,
+      0.609
+     ]
+    ],
+    "topology": {
+     "components": 19,
+     "component_vert_sizes_top5": [
+      198803,
+      50,
+      32,
+      26,
+      24
+     ],
+     "boundary_edges": 20,
+     "nonmanifold_edges": 2,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/templeRing.glb",
+    "bytes": 3120428,
+    "sha256": "21b7747ecacf7efcc9af9003f5a99b8979ede3dd9f2f7a9bb18677ae81603ec6",
+    "faces": 119995,
+    "verts": 59984,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59984,
+     "mean_rgba": [
+      -0.0046,
+      0.2051,
+      -0.0043,
+      0.2047
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9998,
+      1.0,
+      0.9999
+     ],
+     "std_rgb": [
+      0.3884,
+      0.5792,
+      0.3887
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.36768364906311035,
+       -0.958502471446991,
+       -0.655346155166626
+      ],
+      "max": [
+       0.4024941623210907,
+       0.9958308339118958,
+       0.6089964509010315
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9585,
+      -0.6553,
+      -0.3677
+     ],
+     [
+      0.9958,
+      0.609,
+      0.4025
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9585,
+      -0.6553,
+      -0.3677
+     ],
+     [
+      0.9958,
+      0.609,
+      0.4025
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 398150,
+    "web_faces": 119995,
+    "face_ratio": 0.3014,
+    "source_bytes": 12741876,
+    "web_bytes": 3120428,
+    "byte_ratio": 0.2449,
+    "saved_bytes": 9621448,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/templeRing.glb",
+    "bytes": 1952752,
+    "sha256": "ba1929a12629f86cc327e1bdef871411524513f9af5b3b58e59f6e7d78d74a50",
+    "faces": 64979,
+    "vertices": 32551,
+    "encoding": "vertex-colour (COLOR_0), no texture",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/templeRing.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 61913056,
+    "original_faces": 819427,
+    "original_vertices": 2458281,
+    "views_used": 47,
+    "frames_available": 47,
+    "views_note": "",
+    "source": "output/scenes/templeRing/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong front view · shallow relief",
+    "observation": "Strong match to the input frame: the sandstone facade with its stepped right-hand block, two stacked openings and three horizontal beams comes through clearly, and the ochre colour matches. But the structure is a shallow slab — roughly a quarter as deep as it is wide, with a flat back — not the thick 3D ring the 47-view baseline reconstructs. From behind it is a near-mirror of the front."
+   }
+  },
+  {
+   "scene": "dinoRing",
+   "index": 2,
+   "title": "Dino ring",
+   "blurb": "White toy triceratops, 48-frame ring orbit, 640×480 frames.",
+   "input": {
+    "frame": "dinoR0001.png",
+    "source_image": "scenes/dinoRing/images/dinoR0001.png",
+    "source_mask": "scenes/dinoRing/masks/dinoR0001.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.378844,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "97e9ad579979",
+    "ply_filename": "a_20261220_104759_37828524.ply",
+    "ply_size_recorded": "150.8 MB",
+    "ply_size_bytes_recorded": 158166011,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.671539545059204,
+    "timings_s": {
+     "sampling": 0.1428694725036621,
+     "decoding": 0.9165129661560059,
+     "saving": 0.6121571063995361
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_97e9ad579979_sdf_finetuned.glb",
+    "total_time_s": 3.836,
+    "timings_s": {
+     "cells": 0.644,
+     "network": 0.679,
+     "flexicubes": 0.166,
+     "gaussians": 0.91,
+     "colours": 1.203,
+     "glb": 0.234
+    },
+    "stats": {
+     "num_cells": 10874,
+     "num_voxels": 695936,
+     "num_faces": 693976,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 8.2,
+   "flito_raw": {
+    "bytes": 22216312,
+    "sha256": "3d79f0a3114b3b946edb264f2b690da3f41529721acf83b5bd0ccbaa31896023",
+    "faces": 693976,
+    "verts": 347185,
+    "welded_verts": 347185,
+    "extents_raw_xyz": [
+     1.157,
+     1.937,
+     1.843
+    ],
+    "bounds_raw": [
+     [
+      -0.617,
+      -0.996,
+      -0.902
+     ],
+     [
+      0.541,
+      0.941,
+      0.941
+     ]
+    ],
+    "topology": {
+     "components": 56,
+     "component_vert_sizes_top5": [
+      346646,
+      60,
+      16,
+      16,
+      16
+     ],
+     "boundary_edges": 588,
+     "nonmanifold_edges": 0,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/dinoRing.glb",
+    "bytes": 3120964,
+    "sha256": "9659e8c849f2ebc7037a2d763213e8f498e1624a713e564eea6ad7a3627c55a6",
+    "faces": 119997,
+    "verts": 59997,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59997,
+     "mean_rgba": [
+      -0.0937,
+      0.2602,
+      -0.0928,
+      0.262
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -0.9999
+     ],
+     "max_rgb": [
+      0.9975,
+      1.0,
+      1.0
+     ],
+     "std_rgb": [
+      0.386,
+      0.5708,
+      0.3858
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.6163403391838074,
+       -0.9964051246643066,
+       -0.9022446274757385
+      ],
+      "max": [
+       0.5405868887901306,
+       0.9408143162727356,
+       0.9403814077377319
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9964,
+      -0.9022,
+      -0.6163
+     ],
+     [
+      0.9408,
+      0.9404,
+      0.5406
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9964,
+      -0.9022,
+      -0.6163
+     ],
+     [
+      0.9408,
+      0.9404,
+      0.5406
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 693976,
+    "web_faces": 119997,
+    "face_ratio": 0.1729,
+    "source_bytes": 22216312,
+    "web_bytes": 3120964,
+    "byte_ratio": 0.1405,
+    "saved_bytes": 19095348,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/dinoRing.glb",
+    "bytes": 1953964,
+    "sha256": "4c934b286375f172826dcca7a5412a15eb304fe31a056103b7ac4015bb5b5607",
+    "faces": 64999,
+    "vertices": 32578,
+    "encoding": "vertex-colour (COLOR_0), no texture",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/dinoRing.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 51371308,
+    "original_faces": 675985,
+    "original_vertices": 2027961,
+    "views_used": 48,
+    "frames_available": 48,
+    "views_note": "",
+    "source": "output/scenes/dinoRing/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "good",
+    "label": "Frame-faithful relief · sideways",
+    "observation": "Reproduces the chosen frame literally: the white toy triceratops as seen from the ring camera (head dome, beak, horns, row of frill spikes) modelled as a shallow relief with a flat disc-shaped back plate on the left. Because the frame itself shows the toy lying sideways/top-down, the mesh does too — it is not an upright standing toy like the baseline. Surface is smooth and slightly lumpy; the off-white colour matches."
+   }
+  },
+  {
+   "scene": "templeSparse",
+   "index": 3,
+   "title": "Temple sparse",
+   "blurb": "Stone temple structure, sparse 16-frame set, 640×480.",
+   "input": {
+    "frame": "templeSR0001.png",
+    "source_image": "scenes/templeSparse/images/templeSR0001.png",
+    "source_mask": "scenes/templeSparseRing/masks/templeSR0001.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.232909,
+    "identical_to": "templeRing",
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "a42c3e2b68ed",
+    "ply_filename": "a_20261220_104907_d1bc51f9.ply",
+    "ply_size_recorded": "106.6 MB",
+    "ply_size_bytes_recorded": 111772155,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.4757342338562012,
+    "timings_s": {
+     "sampling": 0.08141660690307617,
+     "decoding": 0.8961360454559326,
+     "saving": 0.4981815814971924
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_a42c3e2b68ed_sdf_finetuned.glb",
+    "total_time_s": 3.039,
+    "timings_s": {
+     "cells": 0.692,
+     "network": 0.478,
+     "flexicubes": 0.111,
+     "gaussians": 0.883,
+     "colours": 0.74,
+     "glb": 0.135
+    },
+    "stats": {
+     "num_cells": 7406,
+     "num_voxels": 473984,
+     "num_faces": 443068,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 7.1,
+   "flito_raw": {
+    "bytes": 14181452,
+    "sha256": "8be184af79a8d5e2ffe433d88ed33062c87e1de5aad96819811f41809995f0c3",
+    "faces": 443068,
+    "verts": 221586,
+    "welded_verts": 221584,
+    "extents_raw_xyz": [
+     0.977,
+     1.991,
+     1.27
+    ],
+    "bounds_raw": [
+     [
+      -0.514,
+      -0.996,
+      -0.655
+     ],
+     [
+      0.464,
+      0.995,
+      0.615
+     ]
+    ],
+    "topology": {
+     "components": 27,
+     "component_vert_sizes_top5": [
+      220998,
+      329,
+      39,
+      20,
+      16
+     ],
+     "boundary_edges": 136,
+     "nonmanifold_edges": 4,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/templeSparse.glb",
+    "bytes": 3121672,
+    "sha256": "f97de6d82e0a7b568a697c585d4a18ce7b48b2d768a99c59529da5f8d5d38668",
+    "faces": 119996,
+    "verts": 60015,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 60015,
+     "mean_rgba": [
+      -0.0367,
+      0.2156,
+      -0.0387,
+      0.2155
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9998,
+      1.0,
+      1.0
+     ],
+     "std_rgb": [
+      0.4079,
+      0.5755,
+      0.4084
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.513724148273468,
+       -0.9963356852531433,
+       -0.6550716757774353
+      ],
+      "max": [
+       0.4635956585407257,
+       0.9945029020309448,
+       0.6148555278778076
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9963,
+      -0.6551,
+      -0.5137
+     ],
+     [
+      0.9945,
+      0.6149,
+      0.4636
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9963,
+      -0.6551,
+      -0.5137
+     ],
+     [
+      0.9945,
+      0.6149,
+      0.4636
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 443068,
+    "web_faces": 119996,
+    "face_ratio": 0.2708,
+    "source_bytes": 14181452,
+    "web_bytes": 3121672,
+    "byte_ratio": 0.2201,
+    "saved_bytes": 11059780,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/templeSparse.glb",
+    "bytes": 3409164,
+    "sha256": "d1246aec9c56d048146db87ed16c340c10efcc8639e35fef40cbb941f3a7e3fa",
+    "faces": 60000,
+    "vertices": 78889,
+    "encoding": "texture:(1024, 550) RGB (WebP baseColor)",
+    "origin": "built locally (not in _shared/baseline) with showcase/_shared/_tooling/build_glb.mjs --faces 60000 --tex 1024 --quality 82 --error 0.002 from output/scenes/templeSparseRing/final/object_display.glb",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 23827572,
+    "original_faces": 312746,
+    "original_vertices": 938238,
+    "views_used": 16,
+    "frames_available": 16,
+    "views_note": "",
+    "source": "output/scenes/templeSparseRing/final/object_display.glb",
+    "camera_orbit": "30deg 70deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong front view · shallow relief",
+    "observation": "Generated from the same byte-identical input frame as templeRing, but as an independent run: the facade is near-identical yet a distinct mesh (443,068 raw faces vs 398,150), slightly chunkier through the middle beam and with a thicker back slab. Same shallow-relief limitation as templeRing. Its comparison baseline is the 16-view templeSparseRing reconstruction, which is thinner and noisier than the 47-view templeRing baseline."
+   }
+  },
+  {
+   "scene": "dinoSparse",
+   "index": 4,
+   "title": "Dino sparse",
+   "blurb": "White toy triceratops, sparse 16-frame set, 640×480.",
+   "input": {
+    "frame": "dinoSR0001.png",
+    "source_image": "scenes/dinoSparse/images/dinoSR0001.png",
+    "source_mask": "scenes/dinoSparseRing/masks/dinoSR0001.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.413604,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "fdff17339eee",
+    "ply_filename": "a_20261220_104808_0a15e069.ply",
+    "ply_size_recorded": "146.7 MB",
+    "ply_size_bytes_recorded": 153864699,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.721759557723999,
+    "timings_s": {
+     "sampling": 0.1234889030456543,
+     "decoding": 0.9240286350250244,
+     "saving": 0.6742420196533203
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_fdff17339eee_sdf_finetuned.glb",
+    "total_time_s": 4.531,
+    "timings_s": {
+     "cells": 0.667,
+     "network": 0.673,
+     "flexicubes": 0.167,
+     "gaussians": 0.935,
+     "colours": 1.847,
+     "glb": 0.242
+    },
+    "stats": {
+     "num_cells": 10597,
+     "num_voxels": 678208,
+     "num_faces": 664068,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 8.9,
+   "flito_raw": {
+    "bytes": 21249692,
+    "sha256": "92d1110adc5e2da400bf9f046f79e721c6a563a37349762af2eb2a8e5e851fea",
+    "faces": 664068,
+    "verts": 331992,
+    "welded_verts": 331986,
+    "extents_raw_xyz": [
+     1.127,
+     1.758,
+     1.89
+    ],
+    "bounds_raw": [
+     [
+      -0.538,
+      -0.943,
+      -0.9
+     ],
+     [
+      0.59,
+      0.815,
+      0.991
+     ]
+    ],
+    "topology": {
+     "components": 48,
+     "component_vert_sizes_top5": [
+      331448,
+      58,
+      56,
+      26,
+      20
+     ],
+     "boundary_edges": 0,
+     "nonmanifold_edges": 11,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/dinoSparse.glb",
+    "bytes": 3117396,
+    "sha256": "ef7530c577c04084bce72b48ff8ccabac206cb05b8e61045dc52ac374c43667b",
+    "faces": 119996,
+    "verts": 59908,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59908,
+     "mean_rgba": [
+      -0.0526,
+      0.266,
+      -0.0524,
+      0.2657
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9997,
+      1.0,
+      0.9997
+     ],
+     "std_rgb": [
+      0.3703,
+      0.5684,
+      0.3705
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.5368726849555969,
+       -0.9428362846374512,
+       -0.8994960784912109
+      ],
+      "max": [
+       0.5888254046440125,
+       0.8148021697998047,
+       0.9901394844055176
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9428,
+      -0.8995,
+      -0.5369
+     ],
+     [
+      0.8148,
+      0.9901,
+      0.5888
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9428,
+      -0.8995,
+      -0.5369
+     ],
+     [
+      0.8148,
+      0.9901,
+      0.5888
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 664068,
+    "web_faces": 119996,
+    "face_ratio": 0.1807,
+    "source_bytes": 21249692,
+    "web_bytes": 3117396,
+    "byte_ratio": 0.1467,
+    "saved_bytes": 18132296,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/dinoSparse.glb",
+    "bytes": 3012564,
+    "sha256": "e56f76dd478e00654f6fb84b6a3cc1ce42e99d59f8bb3ae1f2beb23812fb2ed6",
+    "faces": 60000,
+    "vertices": 67916,
+    "encoding": "texture:(1024, 604) RGB (WebP baseColor)",
+    "origin": "built locally (not in _shared/baseline) with showcase/_shared/_tooling/build_glb.mjs --faces 60000 --tex 1024 --quality 82 --error 0.002 from output/scenes/dinoSparseRing/final/object_display.glb",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 42182480,
+    "original_faces": 568578,
+    "original_vertices": 1705734,
+    "views_used": 16,
+    "frames_available": 16,
+    "views_note": "",
+    "source": "output/scenes/dinoSparseRing/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "good",
+    "label": "Frame-faithful relief · sideways",
+    "observation": "Built like dinoRing from the sparse set's own first frame (dinoSR0001.png — a different frame from dinoRing's, PNG SHA-256 differs): the same kind of sideways relief with a flat back disc, with chunkier frill spikes and a slightly fuller head (664,068 raw faces vs 693,976 for dinoRing; the two results are close siblings but not copies). Comparison baseline is the noisier 16-view dinoSparseRing reconstruction."
+   }
+  },
+  {
+   "scene": "bust",
+   "index": 5,
+   "title": "Bust",
+   "blurb": "Head-and-shoulders capture of a person, 52 frames available (47 used by the baseline), 1504×2256 portrait frames.",
+   "input": {
+    "frame": "21.jpg",
+    "source_image": "scenes/bust/images/21.jpg",
+    "source_mask": "scenes/bust/masks/21.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.398328,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "a553de2c6655",
+    "ply_filename": "a_20261220_104752_53f8bbbf.ply",
+    "ply_size_recorded": "114.8 MB",
+    "ply_size_bytes_recorded": 120343035,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.3747751712799072,
+    "timings_s": {
+     "sampling": 0.1234745979309082,
+     "decoding": 0.8359799385070801,
+     "saving": 0.41532063484191895
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_a553de2c6655_sdf_finetuned.glb",
+    "total_time_s": 3.864,
+    "timings_s": {
+     "cells": 0.634,
+     "network": 0.499,
+     "flexicubes": 0.113,
+     "gaussians": 0.84,
+     "colours": 1.565,
+     "glb": 0.213
+    },
+    "stats": {
+     "num_cells": 8141,
+     "num_voxels": 521024,
+     "num_faces": 517562,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 7.8,
+   "flito_raw": {
+    "bytes": 16574860,
+    "sha256": "1d4c37e22a64af6ffe095a7cf08a461725b66865e2583942a58bf38758ae970a",
+    "faces": 517562,
+    "verts": 259073,
+    "welded_verts": 259069,
+    "extents_raw_xyz": [
+     0.893,
+     1.449,
+     1.757
+    ],
+    "bounds_raw": [
+     [
+      -0.404,
+      -0.723,
+      -0.997
+     ],
+     [
+      0.489,
+      0.726,
+      0.76
+     ]
+    ],
+    "topology": {
+     "components": 76,
+     "component_vert_sizes_top5": [
+      257483,
+      322,
+      298,
+      154,
+      52
+     ],
+     "boundary_edges": 778,
+     "nonmanifold_edges": 6,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/bust.glb",
+    "bytes": 3123872,
+    "sha256": "76ae9cb6745e6d7b45b9760c8680d78d4a2c8e932c5da3a555f70a6024a7cf38",
+    "faces": 119995,
+    "verts": 60070,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 60070,
+     "mean_rgba": [
+      -0.0412,
+      0.215,
+      -0.0423,
+      0.2167
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9999,
+      1.0,
+      0.9999
+     ],
+     "std_rgb": [
+      0.3327,
+      0.5967,
+      0.3334
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.4042693078517914,
+       -0.7232152819633484,
+       -0.9972987174987793
+      ],
+      "max": [
+       0.4887813627719879,
+       0.7259008288383484,
+       0.7594444751739502
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.7232,
+      -0.9973,
+      -0.4043
+     ],
+     [
+      0.7259,
+      0.7594,
+      0.4888
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.7232,
+      -0.9973,
+      -0.4043
+     ],
+     [
+      0.7259,
+      0.7594,
+      0.4888
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 517562,
+    "web_faces": 119995,
+    "face_ratio": 0.2318,
+    "source_bytes": 16574860,
+    "web_bytes": 3123872,
+    "byte_ratio": 0.1885,
+    "saved_bytes": 13450988,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/bust.glb",
+    "bytes": 2182604,
+    "sha256": "222afee4236f39267c0754e889d80065a0619c8e30ae2b0772531ae66815576d",
+    "faces": 60000,
+    "vertices": 54537,
+    "encoding": "texture:(1024, 354) RGB",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/bust.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 14771624,
+    "original_faces": 160784,
+    "original_vertices": 480668,
+    "views_used": 47,
+    "frames_available": 52,
+    "views_note": "52 frames available; the baseline's photogrammetry stage dropped 5 (1 inactive/blurry, 4 unregistered) and used 47 views (counters in output/scenes/bust/reconstructions/photogrammetry/stats.json)",
+    "source": "output/scenes/bust/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "good",
+    "label": "Good likeness · flat back",
+    "observation": "A recognisable likeness from the front: face, moustache, eyes, grey hair, polo collar and shirt read correctly, and the profile is plausible. The back of the head and the back of the shirt are invented as smooth blobs, the bust is cut flat at the bottom and the shoulders are narrow compared with the baseline. Surfaces are softer than the textured baseline and the eyes/mouth smear up close."
+   }
+  },
+  {
+   "scene": "ganesha",
+   "index": 6,
+   "title": "Ganesha",
+   "blurb": "Painted Ganesha figurine, 55 portrait frames, 2176×4608.",
+   "input": {
+    "frame": "IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.jpg",
+    "source_image": "scenes/ganesha/images/IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.jpg",
+    "source_mask": "scenes/ganesha/masks/IMG_20230210_154338_jpg.rf.ea7cf1b875e67b6f0945a18a5445fb56.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.339139,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "4ce006d22be6",
+    "ply_filename": "a_20261220_104851_caf7bb8a.ply",
+    "ply_size_recorded": "166.2 MB",
+    "ply_size_bytes_recorded": 174291963,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 2.2259774208068848,
+    "timings_s": {
+     "sampling": 0.07997965812683105,
+     "decoding": 1.041001796722412,
+     "saving": 1.1049959659576416
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_4ce006d22be6_sdf_finetuned.glb",
+    "total_time_s": 4.678,
+    "timings_s": {
+     "cells": 0.72,
+     "network": 0.832,
+     "flexicubes": 0.168,
+     "gaussians": 1.025,
+     "colours": 1.642,
+     "glb": 0.291
+    },
+    "stats": {
+     "num_cells": 12352,
+     "num_voxels": 790528,
+     "num_faces": 758978,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 9.6,
+   "flito_raw": {
+    "bytes": 24294976,
+    "sha256": "7ffad1713f1f5bfca1c59cec08e6f877ba25e31cc476dff263a725e2c4c8d26a",
+    "faces": 758978,
+    "verts": 379651,
+    "welded_verts": 379651,
+    "extents_raw_xyz": [
+     1.194,
+     1.519,
+     1.956
+    ],
+    "bounds_raw": [
+     [
+      -0.8,
+      -0.767,
+      -0.997
+     ],
+     [
+      0.394,
+      0.752,
+      0.959
+     ]
+    ],
+    "topology": {
+     "components": 68,
+     "component_vert_sizes_top5": [
+      377848,
+      1063,
+      74,
+      50,
+      32
+     ],
+     "boundary_edges": 374,
+     "nonmanifold_edges": 0,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/ganesha.glb",
+    "bytes": 3120608,
+    "sha256": "bd2e2f1b24f886be50e571cbfc689fad347c0a4f4c2e37a6ec11b229d177b13b",
+    "faces": 119998,
+    "verts": 59988,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59988,
+     "mean_rgba": [
+      0.0054,
+      0.2143,
+      0.0042,
+      0.2158
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "std_rgb": [
+      0.4206,
+      0.5808,
+      0.4224
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.8001195192337036,
+       -0.7667456269264221,
+       -0.9967981576919556
+      ],
+      "max": [
+       0.39419758319854736,
+       0.7514688968658447,
+       0.9593069553375244
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.7667,
+      -0.9968,
+      -0.8001
+     ],
+     [
+      0.7515,
+      0.9593,
+      0.3942
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.7667,
+      -0.9968,
+      -0.8001
+     ],
+     [
+      0.7515,
+      0.9593,
+      0.3942
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 758978,
+    "web_faces": 119998,
+    "face_ratio": 0.1581,
+    "source_bytes": 24294976,
+    "web_bytes": 3120608,
+    "byte_ratio": 0.1284,
+    "saved_bytes": 21174368,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/ganesha.glb",
+    "bytes": 3096844,
+    "sha256": "378010f32b0f5354ea8fcdafeb9d8a99962c30ac13047d19e5b9760c40413b42",
+    "faces": 59996,
+    "vertices": 70850,
+    "encoding": "texture:(1024, 303) RGB",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/ganesha.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 25226172,
+    "original_faces": 342530,
+    "original_vertices": 1024488,
+    "views_used": 55,
+    "frames_available": 55,
+    "views_note": "",
+    "source": "output/scenes/ganesha/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong front · compressed depth",
+    "observation": "One of the best results: crown, four arms, trunk, pink/green/white paint and the turquoise base are all in the right places and colours, closely matching the baseline from the front. In profile it is visibly thinner — compressed towards a relief with a flat grey slab behind it — and the back is invented (smeared crown, a grey bar across the back). The figure occupies only ~9% of the source frame, which makes the fidelity notable."
+   }
+  },
+  {
+   "scene": "fine_dino_skull",
+   "index": 7,
+   "title": "Fine dino skull",
+   "blurb": "Dinosaur skull, 66 frames, 900×900.",
+   "input": {
+    "frame": "000.png",
+    "source_image": "scenes/fine_dino_skull/images/000.png",
+    "source_mask": "scenes/fine_dino_skull/masks/000.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.283269,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "10f817dace83",
+    "ply_filename": "a_20261220_104816_fbcb1bc7.ply",
+    "ply_size_recorded": "155.7 MB",
+    "ply_size_bytes_recorded": 163292667,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.755915641784668,
+    "timings_s": {
+     "sampling": 0.12447047233581543,
+     "decoding": 0.9660570621490479,
+     "saving": 0.6653881072998047
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_10f817dace83_sdf_finetuned.glb",
+    "total_time_s": 4.096,
+    "timings_s": {
+     "cells": 0.676,
+     "network": 0.779,
+     "flexicubes": 0.145,
+     "gaussians": 0.975,
+     "colours": 1.272,
+     "glb": 0.249
+    },
+    "stats": {
+     "num_cells": 12046,
+     "num_voxels": 770944,
+     "num_faces": 687364,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 8.4,
+   "flito_raw": {
+    "bytes": 21993284,
+    "sha256": "b65c3f242eb471c5975df226c8e18e2d729cfa8d3c3e96974b2f9686caeba076",
+    "faces": 687364,
+    "verts": 343593,
+    "welded_verts": 343593,
+    "extents_raw_xyz": [
+     1.102,
+     1.933,
+     1.295
+    ],
+    "bounds_raw": [
+     [
+      -0.505,
+      -0.937,
+      -0.626
+     ],
+     [
+      0.597,
+      0.996,
+      0.67
+     ]
+    ],
+    "topology": {
+     "components": 59,
+     "component_vert_sizes_top5": [
+      342094,
+      158,
+      130,
+      124,
+      74
+     ],
+     "boundary_edges": 114,
+     "nonmanifold_edges": 0,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/fine_dino_skull.glb",
+    "bytes": 3114580,
+    "sha256": "86b16c6cd67ce8bce3a28eb45f036d9f824485d75a915737cf70979eab7cf518",
+    "faces": 119994,
+    "verts": 59838,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59838,
+     "mean_rgba": [
+      0.0046,
+      0.2398,
+      0.0044,
+      0.2382
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9999,
+      1.0,
+      1.0
+     ],
+     "std_rgb": [
+      0.3644,
+      0.5451,
+      0.3644
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.5050529837608337,
+       -0.936690092086792,
+       -0.6256601810455322
+      ],
+      "max": [
+       0.5972078442573547,
+       0.9964655041694641,
+       0.6689790487289429
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9367,
+      -0.6257,
+      -0.5051
+     ],
+     [
+      0.9965,
+      0.669,
+      0.5972
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9367,
+      -0.6257,
+      -0.5051
+     ],
+     [
+      0.9965,
+      0.669,
+      0.5972
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 687364,
+    "web_faces": 119994,
+    "face_ratio": 0.1746,
+    "source_bytes": 21993284,
+    "web_bytes": 3114580,
+    "byte_ratio": 0.1416,
+    "saved_bytes": 18878704,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/fine_dino_skull.glb",
+    "bytes": 9574656,
+    "sha256": "0ab87611fb3f039e43dc9a78e21386ee7977969b81957e3deea1ee149ee3c51e",
+    "faces": 154302,
+    "vertices": 236720,
+    "encoding": "texture:(1024, 347) RGB (WebP baseColor)",
+    "origin": "built locally (not in _shared/baseline) from output/scenes/fine_dino_skull/final/object_display.glb with showcase/_shared/_tooling/build_glb.mjs --faces 60000 --tex 1024 --quality 82 --error 0.002; quadric simplification stopped at 154,302 faces / 9,574,656 bytes at the 0.002 error tolerance instead of reaching 60,000",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 65428024,
+    "original_faces": 866016,
+    "original_vertices": 2586676,
+    "views_used": 66,
+    "frames_available": 66,
+    "views_note": "",
+    "source": "output/scenes/fine_dino_skull/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong side view · open shell",
+    "observation": "A crisp lateral dinosaur skull: open jaw, rows of teeth, orbit and fenestrae are all readable and the bone colour matches the frame. It is a one-sided shell rather than a closed volume — the side and back views look into the hollow inside of the lateral wall, and there is no far-side skull wall. Read from the input side it is sharper and cleaner than the heavy 9.57 MB textured baseline, which keeps the volumetric skull."
+   }
+  },
+  {
+   "scene": "fine_fence",
+   "index": 8,
+   "title": "Fine fence",
+   "blurb": "Ornate metal fence panel, 53 frames available (COLMAP registered 32; baseline uses those 32), 600×600.",
+   "input": {
+    "frame": "039.png",
+    "source_image": "scenes/fine_fence/images/039.png",
+    "source_mask": "scenes/fine_fence/masks/039.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.094569,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "8844f2e72259",
+    "ply_filename": "a_20261220_104825_3bff085c.ply",
+    "ply_size_recorded": "39.2 MB",
+    "ply_size_bytes_recorded": 41125883,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.0869829654693604,
+    "timings_s": {
+     "sampling": 0.09264922142028809,
+     "decoding": 0.851036787033081,
+     "saving": 0.1432969570159912
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_8844f2e72259_sdf_finetuned.glb",
+    "total_time_s": 2.072,
+    "timings_s": {
+     "cells": 0.698,
+     "network": 0.19,
+     "flexicubes": 0.065,
+     "gaussians": 0.799,
+     "colours": 0.285,
+     "glb": 0.035
+    },
+    "stats": {
+     "num_cells": 2754,
+     "num_voxels": 176256,
+     "num_faces": 114854,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 5.7,
+   "flito_raw": {
+    "bytes": 3681356,
+    "sha256": "380f56f7c79430aac73091cd201d98eceea043ff0ffe450d4b76df2adb0f5615",
+    "faces": 114854,
+    "verts": 57548,
+    "welded_verts": 57548,
+    "extents_raw_xyz": [
+     1.114,
+     1.994,
+     0.813
+    ],
+    "bounds_raw": [
+     [
+      -0.522,
+      -0.997,
+      -0.43
+     ],
+     [
+      0.592,
+      0.997,
+      0.383
+     ]
+    ],
+    "topology": {
+     "components": 25,
+     "component_vert_sizes_top5": [
+      56295,
+      300,
+      238,
+      154,
+      98
+     ],
+     "boundary_edges": 434,
+     "nonmanifold_edges": 0,
+     "watertight": false,
+     "winding_consistent": true
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/fine_fence.glb",
+    "bytes": 3681268,
+    "sha256": "3e0e073fe5dbafb5976b67cfcf0919a9d150fee371bd46f2728cdece29032cb0",
+    "faces": 114854,
+    "verts": 57548,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 57548,
+     "mean_rgba": [
+      -0.0426,
+      0.1781,
+      -0.0413,
+      0.1784
+     ],
+     "min_rgb": [
+      -0.999,
+      -1.0,
+      -0.9995
+     ],
+     "max_rgb": [
+      0.9993,
+      1.0,
+      0.9996
+     ],
+     "std_rgb": [
+      0.4202,
+      0.5405,
+      0.4202
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.5216463208198547,
+       -0.9966075420379639,
+       -0.4301709532737732
+      ],
+      "max": [
+       0.5921698808670044,
+       0.9972010850906372,
+       0.38250136375427246
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.9966,
+      -0.4302,
+      -0.5216
+     ],
+     [
+      0.9972,
+      0.3825,
+      0.5922
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.9966,
+      -0.4302,
+      -0.5216
+     ],
+     [
+      0.9972,
+      0.3825,
+      0.5922
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": false,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 114854,
+    "web_faces": 114854,
+    "face_ratio": 1.0,
+    "source_bytes": 3681356,
+    "web_bytes": 3681268,
+    "byte_ratio": 1.0,
+    "saved_bytes": 88,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/fine_fence.glb",
+    "bytes": 1860948,
+    "sha256": "6b0a3c83d58c3c2149277deb0cc941b66ac08d993b4793a2e2a3d9c8cac8937d",
+    "faces": 64290,
+    "vertices": 30229,
+    "encoding": "vertex-colour (COLOR_0), no texture",
+    "origin": "built locally (not in _shared/baseline) from output/scenes/fine_fence/final/object_display.glb: the shared-flags build_glb.mjs run (--faces 60000 --tex 1024 --quality 82 --error 0.002) stalled at 292,955 faces / 17.48 MB; a textured --sloppy 1 build (59,340 faces / 1.15 MB) shredded the metal lattice and was rejected; shipped file is the vertex-colour bake `bake_vcolor.mjs --faces 65000` from the shared _tooling",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 143989792,
+    "original_faces": 1951094,
+    "original_vertices": 5853282,
+    "views_used": 32,
+    "frames_available": 53,
+    "views_note": "53 frames available; COLMAP registered 32 of 53 (21 unregistered), and the baseline reconstruction used those 32 registered views (counters in output/scenes/fine_fence/cameras/stats.json)",
+    "source": "output/scenes/fine_fence/final/object_display.glb",
+    "camera_orbit": "90deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "good",
+    "label": "Good · complete panel",
+    "observation": "A complete ornate fence panel: both end posts with ball finials, the lattice of oval rings, and green moss at the feet. It follows the frame's 3/4 roll, so the panel is tilted relative to the viewer rather than axis-aligned. The open lattice is preserved (not melted into a sheet), with a few thin bars merged; the colour is grey with green accents like the baseline but cleaner. Baseline is shown at its own 90° orbit where the panel faces the camera."
+   }
+  },
+  {
+   "scene": "fine_flower",
+   "index": 9,
+   "title": "Fine flower",
+   "blurb": "Pink flower bouquet, 60 frames, 1200×800.",
+   "input": {
+    "frame": "000.png",
+    "source_image": "scenes/fine_flower/images/000.png",
+    "source_mask": "scenes/fine_flower/masks/000.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.271332,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "e1a99d2cfba6",
+    "ply_filename": "a_20261220_104830_8afc363c.ply",
+    "ply_size_recorded": "124.0 MB",
+    "ply_size_bytes_recorded": 130024955,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.6472699642181396,
+    "timings_s": {
+     "sampling": 0.08068609237670898,
+     "decoding": 0.9452006816864014,
+     "saving": 0.6213831901550293
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_e1a99d2cfba6_sdf_finetuned.glb",
+    "total_time_s": 3.241,
+    "timings_s": {
+     "cells": 0.704,
+     "network": 0.663,
+     "flexicubes": 0.137,
+     "gaussians": 0.944,
+     "colours": 0.671,
+     "glb": 0.122
+    },
+    "stats": {
+     "num_cells": 9743,
+     "num_voxels": 623552,
+     "num_faces": 390822,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 7.5,
+   "flito_raw": {
+    "bytes": 12513140,
+    "sha256": "12d640c6bb976103f63c21da4998c2505f1e8f1a92d8b74f46fe5f99d8c9a672",
+    "faces": 390822,
+    "verts": 195552,
+    "welded_verts": 195550,
+    "extents_raw_xyz": [
+     1.445,
+     1.486,
+     1.786
+    ],
+    "bounds_raw": [
+     [
+      -0.804,
+      -0.735,
+      -0.996
+     ],
+     [
+      0.641,
+      0.752,
+      0.79
+     ]
+    ],
+    "topology": {
+     "components": 112,
+     "component_vert_sizes_top5": [
+      170611,
+      3866,
+      3598,
+      2246,
+      2022
+     ],
+     "boundary_edges": 38,
+     "nonmanifold_edges": 4,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/fine_flower.glb",
+    "bytes": 3125620,
+    "sha256": "be04b0b862d2d32fd57b5fcbb2af28ca7d48aeae198ec155ca5dedd895ca7142",
+    "faces": 120000,
+    "verts": 60113,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 60113,
+     "mean_rgba": [
+      0.0216,
+      0.2022,
+      0.0231,
+      0.2026
+     ],
+     "min_rgb": [
+      -1.0,
+      -0.9999,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9995,
+      1.0,
+      0.9995
+     ],
+     "std_rgb": [
+      0.3481,
+      0.5766,
+      0.3489
+     ],
+     "alpha_min": -0.9999
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.8040239214897156,
+       -0.7347645163536072,
+       -0.9962612986564636
+      ],
+      "max": [
+       0.6408525109291077,
+       0.7514697313308716,
+       0.7895862460136414
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.7348,
+      -0.9963,
+      -0.804
+     ],
+     [
+      0.7515,
+      0.7896,
+      0.6409
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.7348,
+      -0.9963,
+      -0.804
+     ],
+     [
+      0.7515,
+      0.7896,
+      0.6409
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 390822,
+    "web_faces": 120000,
+    "face_ratio": 0.307,
+    "source_bytes": 12513140,
+    "web_bytes": 3125620,
+    "byte_ratio": 0.2498,
+    "saved_bytes": 9387520,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/fine_flower.glb",
+    "bytes": 1907708,
+    "sha256": "10ed6b30f0534bc752246db4d88c5a52526cef2f9922ac4fb26bb9c19bbef8a2",
+    "faces": 64884,
+    "vertices": 31330,
+    "encoding": "vertex-colour (COLOR_0), no texture",
+    "origin": "built locally (not in _shared/baseline) from output/scenes/fine_flower/final/object_display.glb: the shared-flags build_glb.mjs run (--faces 60000 --tex 1024 --quality 82 --error 0.002) stalled at 498,755 faces / 30.97 MB; a textured --sloppy 1 build (59,341 faces / 1.35 MB) came out brown with wrong colours and was rejected; shipped file is the vertex-colour bake `bake_vcolor.mjs --faces 65000` from the shared _tooling",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 176983784,
+    "original_faces": 2379158,
+    "original_vertices": 7137474,
+    "views_used": 60,
+    "frames_available": 60,
+    "views_note": "",
+    "source": "output/scenes/fine_flower/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong all round",
+    "observation": "A convincing bouquet from every side: pink lily petals, protruding stamens, buds, green sepals and branching stems. The side view shows real depth (petals have thickness, stems converge to one bundle) and the back view is coherent. Notably cleaner and more complete than the fragmented multi-view baseline; only a few thin stems and petal edges fuse near the bottom of the bundle."
+   }
+  },
+  {
+   "scene": "fine_octopus",
+   "index": 10,
+   "title": "Fine octopus",
+   "blurb": "Octopus specimen, 51 frames, 600×600.",
+   "input": {
+    "frame": "000.png",
+    "source_image": "scenes/fine_octopus/images/000.png",
+    "source_mask": "scenes/fine_octopus/masks/000.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.116203,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "c08968463809",
+    "ply_filename": "a_20261220_104838_d2cc9482.ply",
+    "ply_size_recorded": "50.7 MB",
+    "ply_size_bytes_recorded": 53204475,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.093226432800293,
+    "timings_s": {
+     "sampling": 0.0821683406829834,
+     "decoding": 0.8450379371643066,
+     "saving": 0.16602015495300293
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_c08968463809_sdf_finetuned.glb",
+    "total_time_s": 2.477,
+    "timings_s": {
+     "cells": 0.729,
+     "network": 0.257,
+     "flexicubes": 0.067,
+     "gaussians": 0.836,
+     "colours": 0.51,
+     "glb": 0.078
+    },
+    "stats": {
+     "num_cells": 3646,
+     "num_voxels": 233344,
+     "num_faces": 178168,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 6.2,
+   "flito_raw": {
+    "bytes": 5703128,
+    "sha256": "2680b14333923603a787b7735635ed25864d89772f545aba4ff6eccf538a2843",
+    "faces": 178168,
+    "verts": 89098,
+    "welded_verts": 89098,
+    "extents_raw_xyz": [
+     1.135,
+     0.808,
+     1.841
+    ],
+    "bounds_raw": [
+     [
+      -0.544,
+      -0.442,
+      -0.86
+     ],
+     [
+      0.591,
+      0.366,
+      0.981
+     ]
+    ],
+    "topology": {
+     "components": 27,
+     "component_vert_sizes_top5": [
+      87644,
+      204,
+      200,
+      148,
+      132
+     ],
+     "boundary_edges": 0,
+     "nonmanifold_edges": 0,
+     "watertight": true,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/fine_octopus.glb",
+    "bytes": 3121500,
+    "sha256": "9ce8286ac89bb0f6158b9cb8486cf9a619c48d062d2497a0f67d072f67b9577f",
+    "faces": 120000,
+    "verts": 60010,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 60010,
+     "mean_rgba": [
+      -0.0062,
+      0.2659,
+      -0.0078,
+      0.266
+     ],
+     "min_rgb": [
+      -0.9998,
+      -1.0,
+      -1.0
+     ],
+     "max_rgb": [
+      0.9996,
+      1.0,
+      0.9996
+     ],
+     "std_rgb": [
+      0.2838,
+      0.5643,
+      0.2836
+     ],
+     "alpha_min": -0.9999
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.544381320476532,
+       -0.44187939167022705,
+       -0.8598690629005432
+      ],
+      "max": [
+       0.5908696055412292,
+       0.3660992681980133,
+       0.9810101985931396
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.4419,
+      -0.8599,
+      -0.5444
+     ],
+     [
+      0.3661,
+      0.981,
+      0.5909
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.4419,
+      -0.8599,
+      -0.5444
+     ],
+     [
+      0.3661,
+      0.981,
+      0.5909
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 178168,
+    "web_faces": 120000,
+    "face_ratio": 0.6735,
+    "source_bytes": 5703128,
+    "web_bytes": 3121500,
+    "byte_ratio": 0.5473,
+    "saved_bytes": 2581628,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/fine_octopus.glb",
+    "bytes": 2929320,
+    "sha256": "e7cc774fea2459549c40ad2bd7991d8ae54f99755db27e44f86262bb9691e185",
+    "faces": 60000,
+    "vertices": 66880,
+    "encoding": "texture:(1024, 351) RGB",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/fine_octopus.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 12687280,
+    "original_faces": 167336,
+    "original_vertices": 498045,
+    "views_used": 51,
+    "frames_available": 51,
+    "views_note": "",
+    "source": "output/scenes/fine_octopus/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "good",
+    "label": "Good · fused tentacles",
+    "observation": "A plausible octopus specimen that follows the frame's vertical layout: mantle at the bottom, arm crown and curling tentacles above, tan/beige colour matching the frame. Front and side views hold together, but some arms fuse into a clump and a few tips are spiky or ragged. The baseline lies horizontally at its default orbit, so the two viewers show the specimen from different directions."
+   }
+  },
+  {
+   "scene": "fine_plant",
+   "index": 11,
+   "title": "Fine plant",
+   "blurb": "Potted Monstera plant, 45 frames, 450×450.",
+   "input": {
+    "frame": "000.png",
+    "source_image": "scenes/fine_plant/images/000.png",
+    "source_mask": "scenes/fine_plant/masks/000.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.236252,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "fd147000c698",
+    "ply_filename": "a_20261220_104844_7fb74df2.ply",
+    "ply_size_recorded": "99.7 MB",
+    "ply_size_bytes_recorded": 104534523,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.3829805850982666,
+    "timings_s": {
+     "sampling": 0.0925140380859375,
+     "decoding": 0.9405989646911621,
+     "saving": 0.349867582321167
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_fd147000c698_sdf_finetuned.glb",
+    "total_time_s": 3.002,
+    "timings_s": {
+     "cells": 0.73,
+     "network": 0.536,
+     "flexicubes": 0.094,
+     "gaussians": 0.937,
+     "colours": 0.604,
+     "glb": 0.101
+    },
+    "stats": {
+     "num_cells": 7692,
+     "num_voxels": 492288,
+     "num_faces": 345168,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 7.1,
+   "flito_raw": {
+    "bytes": 11045776,
+    "sha256": "b17aaa1dcc1a549783d6097d3941c06da9de1cb6c96bdd90877e41e3d7478bc6",
+    "faces": 345168,
+    "verts": 172564,
+    "welded_verts": 172562,
+    "extents_raw_xyz": [
+     1.034,
+     1.082,
+     1.684
+    ],
+    "bounds_raw": [
+     [
+      -0.437,
+      -0.532,
+      -0.729
+     ],
+     [
+      0.597,
+      0.55,
+      0.955
+     ]
+    ],
+    "topology": {
+     "components": 89,
+     "component_vert_sizes_top5": [
+      165840,
+      1918,
+      846,
+      718,
+      340
+     ],
+     "boundary_edges": 0,
+     "nonmanifold_edges": 4,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/fine_plant.glb",
+    "bytes": 3118740,
+    "sha256": "f8058b1a6e6be5420ccb7db98bcd882d21284c9797e1a662628e53d773241a6f",
+    "faces": 120000,
+    "verts": 59941,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59941,
+     "mean_rgba": [
+      -0.0198,
+      0.3034,
+      -0.0191,
+      0.302
+     ],
+     "min_rgb": [
+      -1.0,
+      -0.9999,
+      -1.0
+     ],
+     "max_rgb": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "std_rgb": [
+      0.3253,
+      0.5364,
+      0.3244
+     ],
+     "alpha_min": -0.9999
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.4368396997451782,
+       -0.5320535898208618,
+       -0.7286555767059326
+      ],
+      "max": [
+       0.5971698760986328,
+       0.5499364137649536,
+       0.9553490281105042
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.5321,
+      -0.7287,
+      -0.4368
+     ],
+     [
+      0.5499,
+      0.9553,
+      0.5972
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.5321,
+      -0.7287,
+      -0.4368
+     ],
+     [
+      0.5499,
+      0.9553,
+      0.5972
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 345168,
+    "web_faces": 120000,
+    "face_ratio": 0.3477,
+    "source_bytes": 11045776,
+    "web_bytes": 3118740,
+    "byte_ratio": 0.2823,
+    "saved_bytes": 7927036,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/fine_plant.glb",
+    "bytes": 1683068,
+    "sha256": "50fa1375dea4812759b285f969aa81dbfb43d6756a860b493858d4c2c9b0071d",
+    "faces": 45122,
+    "vertices": 40608,
+    "encoding": "texture:(1024, 382) RGB",
+    "origin": "byte-identical copy of shared showcase asset _shared/baseline/fine_plant.glb",
+    "origin_short": "shared asset (_shared/baseline, byte-identical copy)",
+    "origin_kind": "shared_copy",
+    "original_bytes": 4393288,
+    "original_faces": 45122,
+    "original_vertices": 134457,
+    "views_used": 45,
+    "frames_available": 45,
+    "views_note": "",
+    "source": "output/scenes/fine_plant/final/object_display.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong all round",
+    "observation": "Standout result: the potted Monstera on its wooden stand — individual variegated leaves, grey-white pot, four brown legs with white-dipped feet — is consistent from the front, side and back. Far more legible than the melted multi-view fine_plant baseline. The back view shows one slightly odd crossing leg and leaf undersides are flat blobs, but the silhouette is right from all three angles."
+   }
+  },
+  {
+   "scene": "ignatius",
+   "index": 12,
+   "title": "Ignatius",
+   "blurb": "Seated St. Ignatius statue on a rock base, 66 frames, 1920×1080 (masks from iter2_coverage).",
+   "input": {
+    "frame": "000049.jpg",
+    "source_image": "scenes/ignatius/images/000049.jpg",
+    "source_mask": "iter2_coverage/masks/000049.png",
+    "size": [
+     518,
+     518
+    ],
+    "alpha_coverage": 0.207451,
+    "identical_to": null,
+    "published": false,
+    "note": "input RGBA PNGs and previews are not published; only the frame file name is shown"
+   },
+   "generation": {
+    "type": "complete",
+    "model_id": "a",
+    "result_id": "db3929b3b345",
+    "ply_filename": "a_20261220_104901_37f92695.ply",
+    "ply_size_recorded": "82.8 MB",
+    "ply_size_bytes_recorded": 86773755,
+    "ply_published": false,
+    "ply_note": "3DGS .ply splats (39–166 MB each) were generated on Colab but not downloaded or published; only the recorded size is reported",
+    "total_time_s": 1.2715098857879639,
+    "timings_s": {
+     "sampling": 0.12511491775512695,
+     "decoding": 0.8735063076019287,
+     "saving": 0.2728886604309082
+    },
+    "first_run_note": null
+   },
+   "mesh_decode": {
+    "glb_filename": "a_db3929b3b345_sdf_finetuned.glb",
+    "total_time_s": 2.738,
+    "timings_s": {
+     "cells": 0.698,
+     "network": 0.398,
+     "flexicubes": 0.084,
+     "gaussians": 0.849,
+     "colours": 0.593,
+     "glb": 0.116
+    },
+    "stats": {
+     "num_cells": 5885,
+     "num_voxels": 376640,
+     "num_faces": 358404,
+     "cells": "finetuned",
+     "colour": "gaussians",
+     "flexicubes": "box on cuda",
+     "backend": "TRELLIS sparse head (spconv)",
+     "cached": false
+    }
+   },
+   "wall_s": 6.6,
+   "flito_raw": {
+    "bytes": 11470524,
+    "sha256": "474d4a5ad2b8db6aafcc0bd7ddc5c070c13e648df065606b757ed78762677b43",
+    "faces": 358404,
+    "verts": 179212,
+    "welded_verts": 179212,
+    "extents_raw_xyz": [
+     1.075,
+     0.741,
+     1.887
+    ],
+    "bounds_raw": [
+     [
+      -0.756,
+      -0.342,
+      -0.997
+     ],
+     [
+      0.319,
+      0.399,
+      0.89
+     ]
+    ],
+    "topology": {
+     "components": 45,
+     "component_vert_sizes_top5": [
+      178790,
+      40,
+      26,
+      12,
+      12
+     ],
+     "boundary_edges": 22,
+     "nonmanifold_edges": 0,
+     "watertight": false,
+     "winding_consistent": false
+    },
+    "note": "raw Colab output (LiTo decoder frame: +Z up, +X front); not published"
+   },
+   "flito_web": {
+    "url": "models/ignatius.glb",
+    "bytes": 3119332,
+    "sha256": "742ff0533dda9faf376f5adbe303cc5f2c5927d50b7db811085f8d486ad33583",
+    "faces": 119999,
+    "verts": 59956,
+    "encoding": "vertex colour (COLOR_0 float VEC4), smooth NORMAL, uint16 indices where verts < 65535, no texture, no extensions",
+    "material": {
+     "name": "vertex_colour",
+     "doubleSided": true,
+     "metallicFactor": 0,
+     "roughnessFactor": 0.8
+    },
+    "colour_accessor_check": {
+     "count": 59956,
+     "mean_rgba": [
+      -0.0099,
+      0.2093,
+      -0.0085,
+      0.208
+     ],
+     "min_rgb": [
+      -1.0,
+      -1.0,
+      -0.9999
+     ],
+     "max_rgb": [
+      0.9995,
+      1.0,
+      0.9991
+     ],
+     "std_rgb": [
+      0.3124,
+      0.5932,
+      0.3113
+     ],
+     "alpha_min": -1.0
+    },
+    "display_rotation": {
+     "baked": true,
+     "note": "FLiTo/LiTo decoder frame -> glTF Y-up: (x,y,z) -> (y,z,x); +Z(up)->+Y, +X(front/conditioning view)->+Z",
+     "raw_bounds_after_simplify": {
+      "min": [
+       -0.755907416343689,
+       -0.3420809805393219,
+       -0.99664705991745
+      ],
+      "max": [
+       0.3187631368637085,
+       0.3991391658782959,
+       0.8901804089546204
+      ]
+     }
+    },
+    "camera_orbit": "0deg 75deg 105%",
+    "bounds_web": [
+     [
+      -0.3421,
+      -0.9966,
+      -0.7559
+     ],
+     [
+      0.3991,
+      0.8902,
+      0.3188
+     ]
+    ],
+    "declared_bounds_web": [
+     [
+      -0.3421,
+      -0.9966,
+      -0.7559
+     ],
+     [
+      0.3991,
+      0.8902,
+      0.3188
+     ]
+    ]
+   },
+   "web_optimization": {
+    "tool": "gltf-transform simplify (meshoptimizer quadric, position error limit 0.01) + prune; rotation baked",
+    "simplified": true,
+    "target_faces": 120000,
+    "error_limit": 0.01,
+    "source_faces": 358404,
+    "web_faces": 119999,
+    "face_ratio": 0.3348,
+    "source_bytes": 11470524,
+    "web_bytes": 3119332,
+    "byte_ratio": 0.2719,
+    "saved_bytes": 8351192,
+    "attribute_note": "meshoptimizer keeps a subset of original vertices, so POSITION/NORMAL/COLOR_0 of surviving vertices are original values (no attribute interpolation or re-baking)"
+   },
+   "baseline": {
+    "url": "baseline/ignatius.glb",
+    "bytes": 1677628,
+    "sha256": "de76447447af7a3dd8ac9cbdca60c6c683384fe38f6df0aafc847fd1ea414d06",
+    "faces": 58120,
+    "vertices": 38260,
+    "encoding": "texture:(1024, 603) RGB (WebP baseColor)",
+    "origin": "built locally (not in _shared/baseline) with showcase/_shared/_tooling/build_glb.mjs --faces 0 --tex 1024 --quality 82 --error 0.002 from output/iter2_coverage/final/object.glb (58,120 faces kept, no decimation needed; baseColor resized to 1024 WebP)",
+    "origin_short": "locally built baseline from the TripoSR showcase (triposr/site/baseline, byte-identical copy)",
+    "origin_kind": "triposr_showcase_copy",
+    "original_bytes": 5895512,
+    "original_faces": 58120,
+    "original_vertices": 173761,
+    "views_used": 66,
+    "frames_available": 66,
+    "views_note": "",
+    "source": "output/iter2_coverage/final/object.glb",
+    "camera_orbit": "0deg 75deg 105%"
+   },
+   "quality": {
+    "tag": "strong",
+    "label": "Strong all round",
+    "observation": "Very good all-round: a seated statue with crossed arms, robe folds and rock base, plausible from the front, in a clean side profile and from behind. Colours are paler and greyer than the green-patinated baseline; the face and hands are smoothed, and the rock base is a simplified blob. The default orbit shows mostly the front; orbit round to 90° for the cleanest profile."
+   }
+  }
+ ]
+}
